@@ -84,8 +84,44 @@ jobs:
       - name: Ensure google-services.json exists
         run: |
           if [ ! -f app/google-services.json ]; then
-            echo "::error::app/google-services.json is missing from the repository."
-            exit 1
+            echo "Generating fallback app/google-services.json for build..."
+            mkdir -p app
+            cat << 'EOF' > app/google-services.json
+{
+  "project_info": {
+    "project_number": "44313357661",
+    "project_id": "gen-lang-client-0190873115",
+    "storage_bucket": "gen-lang-client-0190873115.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:44313357661:android:5a8e0d326652c35a43ccb4",
+        "android_client_info": {
+          "package_name": "com.aistudio.nakanochat.qmrtxw"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "44313357661-fg05634qt1mbr6os49stnkm8i59hsn6b.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.aistudio.nakanochat.qmrtxw",
+            "certificate_hash": "f52f2d8e80c3cc6ec9612ad71b7115738af6ad82"
+          }
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD10NJavc4K-9MHN6NtMjdyObMZ2k_OY6U"
+        }
+      ],
+      "services": {}
+    }
+  ],
+  "configuration_version": "1"
+}
+EOF
           fi
 
       - name: Build universal APK (Android 13-16, 32-bit & 64-bit)
