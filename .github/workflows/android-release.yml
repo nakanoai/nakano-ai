@@ -86,8 +86,9 @@ jobs:
           if [ ! -f app/google-services.json ]; then
             echo "Generating fallback app/google-services.json for build..."
             mkdir -p app
-            cat << 'EOF' > app/google-services.json
-{
+            python3 -c '
+import json
+data = {
   "project_info": {
     "project_number": "44313357661",
     "project_id": "gen-lang-client-0190873115",
@@ -121,7 +122,9 @@ jobs:
   ],
   "configuration_version": "1"
 }
-EOF
+with open("app/google-services.json", "w") as f:
+    json.dump(data, f, indent=2)
+'
           fi
 
       - name: Build universal APK (Android 13-16, 32-bit & 64-bit)
