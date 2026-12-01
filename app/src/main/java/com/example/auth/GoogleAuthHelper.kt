@@ -152,8 +152,10 @@ private fun resolveDefaultWebClientId(context: Context): String? {
     "string",
     context.packageName,
   )
-  if (resId == 0) return null
-  return runCatching { context.getString(resId) }
-    .getOrNull()
-    ?.takeIf { it.isNotBlank() }
+  if (resId != 0) {
+    val value = runCatching { context.getString(resId) }.getOrNull()
+    if (!value.isNullOrBlank()) return value
+  }
+  // Fallback Web Client ID from google-services.json for project 44313357661
+  return "44313357661-jr34r9vsfctorvsnsr71q2n9ag775mrd.apps.googleusercontent.com"
 }
