@@ -1,0 +1,126 @@
+name: Build & Release Nakano Chat APK
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    name: Build Android APK & Publish Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Accept Android SDK licenses
+        run: yes | sdkmanager --licenses > /dev/null 2>&1 || true
+
+      - name: Set up Gradle 9.3.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.3.1"
+
+      - name: Decode debug keystore for Firebase Sign-In & App Check
+        run: |
+          if [ -f debug.keystore.base64 ]; then
+            base64 -di debug.keystore.base64 > debug.keystore
+          else
+            echo "::error::debug.keystore.base64 is missing from the repository root."
+            exit 1
+          fi
+
+      - name: Build universal APK (Android 13-16, 32-bit & 64-bit)
+        run: gradle assembleDebug --no-daemon
+
+      - name: Build signed Release APK & AAB (if release secrets are configured)
+        env:
+          UPLOAD_KEYSTORE_BASE64: ${{ secrets.UPLOAD_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEYSTORE_PATH: ${{ github.workspace }}/my-upload-key.jks
+        run: |
+          if [ -n "$UPLOAD_KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$UPLOAD_KEYSTORE_BASE64" | base64 -di > "$KEYSTORE_PATH"
+            gradle assembleRelease bundleRelease --no-daemon
+            echo "HAS_RELEASE=true" >> "$GITHUB_ENV"
+          else
+            echo "Release keystore secrets not set; skipping release AAB/APK."
+            echo "HAS_RELEASE=false" >> "$GITHUB_ENV"
+          fi
+
+      - name: Prepare release assets & metadata
+        env:
+          GITHUB_REF_TYPE: ${{ github.ref_type }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+          GITHUB_RUN_NUMBER: ${{ github.run_number }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_SHA: ${{ github.sha }}
+        run: |
+          mkdir -p release-assets
+          cp app/build/outputs/apk/debug/app-debug.apk release-assets/nakano-chat-android.apk
+
+          if [ "$HAS_RELEASE" = "true" ] && [ -f app/build/outputs/apk/release/app-release.apk ]; then
+            cp app/build/outputs/apk/release/app-release.apk release-assets/nakano-chat-android-release.apk
+          fi
+          if [ "$HAS_RELEASE" = "true" ] && [ -f app/build/outputs/bundle/release/app-release.aab ]; then
+            cp app/build/outputs/bundle/release/app-release.aab release-assets/nakano-chat-android-release.aab
+          fi
+
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            TAG="$GITHUB_REF_NAME"
+          else
+            TAG="v1.0.0-build.${GITHUB_RUN_NUMBER}"
+          fi
+
+          APK_URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/nakano-chat-android.apk"
+          echo "RELEASE_TAG=${TAG}" >> "$GITHUB_ENV"
+          echo "APK_DOWNLOAD_URL=${APK_URL}" >> "$GITHUB_ENV"
+
+          {
+            echo "## Nakano Chat (${TAG})"
+            echo ""
+            echo "**Direct APK Download:** [${APK_URL}](${APK_URL})"
+            echo ""
+            echo "### Highlights"
+            echo "- **Try Live Demo Instantly**: Launch straight into live streaming Gemini chats with all five Nakano sisters (**Ichika**, **Nino**, **Miku**, **Yotsuba**, and **Itsuki**) via Firebase AI Logic—no sign-in or API key required."
+            echo "- **Google Sign-In & Cloud Sync**: Save and switch multiple Google AI Studio API key profiles, sync your Gemini model preference, dialogue history, quote bookmarks, and trust/arc progress via Cloud Firestore."
+            echo "- **All-Seasons Editions**: Automatic date-based detection plus manual switcher for **Spring (Sakura)**, **Summer (Fireworks)**, **Autumn (Maple Leaves)**, and **Christmas (Snowflakes)** with subtle animated backdrops, seasonal canon scenes, and tailored starter topics."
+            echo "- **Canon Progression & Scenes**: Per-sister trust meter, manual Canon Arc stage selector/reset, and scenes including *Penthouse Study*, *Cafeteria*, *Exam Prep*, *Festival*, *Spring Shrine*, *Autumn Park*, and *Christmas Eve*."
+            echo "- **Device Compatibility**: Universal APK for **Android 13 – Android 16** supporting both 32-bit and 64-bit phones, plus two-pane adaptive layouts for tablets and foldables and Material You theming."
+            echo ""
+            echo "> Commit: \`${GITHUB_SHA}\`"
+          } > release-notes.md
+
+      - name: Upload workflow build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: nakano-chat-apk-${{ env.RELEASE_TAG }}
+          path: release-assets/*
+
+      - name: Publish GitHub Release with APK & Description
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: Nakano Chat ${{ env.RELEASE_TAG }}
+          body_path: release-notes.md
+          draft: false
+          prerelease: false
+          files: release-assets/*
