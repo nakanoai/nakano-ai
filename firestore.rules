@@ -1,0 +1,222 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidSisterId(id) {
+      return id is string && id in ['ICHIKA', 'NINO', 'MIKU', 'YOTSUBA', 'ITSUKI'];
+    }
+
+    function isValidModelId(modelId) {
+      return modelId is string && modelId in ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.0-flash-lite'];
+    }
+
+    function isValidSeasonPref(pref) {
+      return pref is string && pref in ['AUTO', 'SPRING', 'SUMMER', 'AUTUMN', 'CHRISTMAS'];
+    }
+
+    function isValidArcStage(stage) {
+      return stage is string && stage in ['FIRST_IMPRESSION', 'RELUCTANT_STUDY', 'OPENING_UP'];
+    }
+
+    function isValidSceneId(scene) {
+      return scene is string && scene in [
+        'PENTHOUSE_STUDY',
+        'ASAHIYAMA_CAFETERIA',
+        'EXAM_PREP',
+        'FESTIVAL_NIGHT',
+        'SPRING_SHRINE',
+        'AUTUMN_PARK',
+        'CHRISTMAS_EVE'
+      ];
+    }
+
+    function isValidUserSettings(data) {
+      return data.userId is string && isValidId(data.userId) &&
+             data.selectedModelId is string && isValidModelId(data.selectedModelId) &&
+             (!('activeKeyProfileId' in data) || data.activeKeyProfileId == null || isValidId(data.activeKeyProfileId)) &&
+             (!('seasonPreference' in data) || data.seasonPreference == null || isValidSeasonPref(data.seasonPreference)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidApiKeyProfile(data) {
+      return data.userId is string && isValidId(data.userId) &&
+             data.label is string && data.label.size() >= 1 && data.label.size() <= 60 &&
+             data.apiKey is string && data.apiKey.size() >= 10 && data.apiKey.size() <= 256 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSisterState(data) {
+      return data.userId is string && isValidId(data.userId) &&
+             data.sisterId is string && isValidSisterId(data.sisterId) &&
+             data.affinityScore is int && data.affinityScore >= 0 && data.affinityScore <= 100 &&
+             isValidArcStage(data.arcStage) &&
+             isValidSceneId(data.selectedScene) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidBookmark(data) {
+      return data.userId is string && isValidId(data.userId) &&
+             isValidSisterId(data.sisterId) &&
+             isValidSceneId(data.sceneId) &&
+             isValidArcStage(data.arcStage) &&
+             data.quoteText is string && data.quoteText.size() >= 1 && data.quoteText.size() <= 4000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidSisterMessage(data) {
+      return data.userId is string && isValidId(data.userId) &&
+             data.sisterId is string && isValidSisterId(data.sisterId) &&
+             data.senderRole is string && data.senderRole in ['user', 'model'] &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 8000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+      allow list: if false;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll(['userId', 'selectedModelId', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'activeKeyProfileId', 'selectedModelId', 'seasonPreference', 'createdAt', 'updatedAt']) &&
+                       isValidUserSettings(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidUserSettings(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['activeKeyProfileId', 'selectedModelId', 'seasonPreference', 'updatedAt']);
+
+      allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+      match /apiKeyProfiles/{profileId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(profileId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(profileId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'label', 'apiKey', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'label', 'apiKey', 'createdAt', 'updatedAt']) &&
+                         isValidApiKeyProfile(incoming());
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(profileId) &&
+                         request.auth.uid == userId &&
+                         isValidApiKeyProfile(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['label', 'apiKey', 'updatedAt']);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(profileId) && request.auth.uid == userId;
+      }
+
+      match /sisterStates/{sisterId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidSisterId(sisterId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidSisterId(sisterId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().sisterId == sisterId &&
+                         incoming().keys().hasAll(['userId', 'sisterId', 'affinityScore', 'arcStage', 'selectedScene', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'sisterId', 'affinityScore', 'arcStage', 'selectedScene', 'createdAt', 'updatedAt']) &&
+                         isValidSisterState(incoming());
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidSisterId(sisterId) &&
+                         request.auth.uid == userId &&
+                         isValidSisterState(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().sisterId == existing().sisterId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['affinityScore', 'arcStage', 'selectedScene', 'updatedAt']);
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidSisterId(sisterId) && request.auth.uid == userId;
+      }
+
+      match /bookmarks/{bookmarkId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(bookmarkId) && request.auth.uid == userId;
+        allow list: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(bookmarkId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'sisterId', 'sceneId', 'arcStage', 'quoteText', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'sisterId', 'sceneId', 'arcStage', 'quoteText', 'createdAt']) &&
+                         isValidBookmark(incoming());
+
+        allow update: if false;
+
+        allow delete: if isSignedIn() && isValidId(userId) && isValidId(bookmarkId) && request.auth.uid == userId;
+      }
+
+      match /conversations/{sisterId}/messages/{messageId} {
+        allow get: if isSignedIn() &&
+                      isValidId(userId) &&
+                      isValidSisterId(sisterId) &&
+                      isValidId(messageId) &&
+                      request.auth.uid == userId;
+        allow list: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidSisterId(sisterId) &&
+                       request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidSisterId(sisterId) &&
+                         isValidId(messageId) &&
+                         request.auth.uid == userId &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().sisterId == sisterId &&
+                         incoming().keys().hasAll(['userId', 'sisterId', 'senderRole', 'text', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'sisterId', 'senderRole', 'text', 'createdAt']) &&
+                         isValidSisterMessage(incoming());
+
+        allow update: if false;
+
+        allow delete: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidSisterId(sisterId) &&
+                         isValidId(messageId) &&
+                         request.auth.uid == userId;
+      }
+    }
+  }
+}

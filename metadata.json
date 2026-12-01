@@ -1,0 +1,6 @@
+{
+  "name": "Nakano Chat",
+  "description": "Chat with the five Nakano sisters from The Quintessential Quintuplets powered by Gemini AI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

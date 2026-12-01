@@ -1,0 +1,297 @@
+{
+  "entities": {
+    "UserAccountSettings": {
+      "title": "UserAccountSettings",
+      "description": "Signed-in user account preferences including active Google AI Studio key profile ID, Gemini model selection, and seasonal mode preference.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID owning this settings document."
+        },
+        "activeKeyProfileId": {
+          "type": "string",
+          "description": "Optional document ID of the currently active API key profile in the user's apiKeyProfiles subcollection."
+        },
+        "selectedModelId": {
+          "type": "string",
+          "enum": [
+            "gemini-2.5-flash",
+            "gemini-2.0-flash",
+            "gemini-2.0-flash-lite"
+          ],
+          "description": "Preferred Gemini model ID used for streaming greetings and replies."
+        },
+        "seasonPreference": {
+          "type": "string",
+          "enum": [
+            "AUTO",
+            "SPRING",
+            "SUMMER",
+            "AUTUMN",
+            "CHRISTMAS"
+          ],
+          "description": "Optional seasonal edition preference (defaults to AUTO by calendar date)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when user settings were initialized (submitted via FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of the latest preference update (submitted via FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "selectedModelId",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ApiKeyProfile": {
+      "title": "ApiKeyProfile",
+      "description": "Named Google AI Studio API key profile stored privately for an authenticated user so they can save and switch between multiple accounts' rate limits.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID owning this key profile."
+        },
+        "label": {
+          "type": "string",
+          "description": "User-assigned nickname for this API key profile (1 to 60 characters)."
+        },
+        "apiKey": {
+          "type": "string",
+          "description": "User-supplied Google AI Studio API key (10 to 256 characters)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the key profile was created (submitted via FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the key profile was last updated (submitted via FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "label",
+        "apiKey",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "SisterProgressState": {
+      "title": "SisterProgressState",
+      "description": "Synced trust/affinity score, manual canon arc stage, and selected canon scene preset per Nakano sister.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID owning this sister state."
+        },
+        "sisterId": {
+          "type": "string",
+          "enum": [
+            "ICHIKA",
+            "NINO",
+            "MIKU",
+            "YOTSUBA",
+            "ITSUKI"
+          ],
+          "description": "Nakano sister identifier matching the document ID."
+        },
+        "affinityScore": {
+          "type": "integer",
+          "description": "Trust and affinity score from 0 to 100."
+        },
+        "arcStage": {
+          "type": "string",
+          "enum": [
+            "FIRST_IMPRESSION",
+            "RELUCTANT_STUDY",
+            "OPENING_UP"
+          ],
+          "description": "Current canon story arc stage for this sister."
+        },
+        "selectedScene": {
+          "type": "string",
+          "enum": [
+            "PENTHOUSE_STUDY",
+            "ASAHIYAMA_CAFETERIA",
+            "EXAM_PREP",
+            "FESTIVAL_NIGHT",
+            "SPRING_SHRINE",
+            "AUTUMN_PARK",
+            "CHRISTMAS_EVE"
+          ],
+          "description": "Selected canon or seasonal anime scene preset."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the sister state was created (submitted via FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the sister state was updated (submitted via FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "sisterId",
+        "affinityScore",
+        "arcStage",
+        "selectedScene",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "QuoteBookmark": {
+      "title": "QuoteBookmark",
+      "description": "Bookmarked favorite welcome greeting or reply quote saved by the signed-in user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID owning this bookmark."
+        },
+        "sisterId": {
+          "type": "string",
+          "enum": [
+            "ICHIKA",
+            "NINO",
+            "MIKU",
+            "YOTSUBA",
+            "ITSUKI"
+          ],
+          "description": "Nakano sister who delivered the quote."
+        },
+        "sceneId": {
+          "type": "string",
+          "enum": [
+            "PENTHOUSE_STUDY",
+            "ASAHIYAMA_CAFETERIA",
+            "EXAM_PREP",
+            "FESTIVAL_NIGHT",
+            "SPRING_SHRINE",
+            "AUTUMN_PARK",
+            "CHRISTMAS_EVE"
+          ],
+          "description": "Canon or seasonal scene active when the quote was bookmarked."
+        },
+        "arcStage": {
+          "type": "string",
+          "enum": [
+            "FIRST_IMPRESSION",
+            "RELUCTANT_STUDY",
+            "OPENING_UP"
+          ],
+          "description": "Canon arc stage active when the quote was bookmarked."
+        },
+        "quoteText": {
+          "type": "string",
+          "description": "Bookmarked quote text (1 to 4000 characters)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the bookmark was saved (submitted via FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "sisterId",
+        "sceneId",
+        "arcStage",
+        "quoteText",
+        "createdAt"
+      ]
+    },
+    "SisterMessage": {
+      "title": "SisterMessage",
+      "description": "Single persisted dialogue turn between the signed-in user and one of the five Nakano sisters.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated Firebase UID owning this message."
+        },
+        "sisterId": {
+          "type": "string",
+          "enum": [
+            "ICHIKA",
+            "NINO",
+            "MIKU",
+            "YOTSUBA",
+            "ITSUKI"
+          ],
+          "description": "Nakano sister identifier matching the conversation path."
+        },
+        "senderRole": {
+          "type": "string",
+          "enum": [
+            "user",
+            "model"
+          ],
+          "description": "Speaker role for the message ('user' or 'model')."
+        },
+        "text": {
+          "type": "string",
+          "description": "Message text content (1 to 8000 characters)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when the message was saved (submitted via FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "sisterId",
+        "senderRole",
+        "text",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserAccountSettings"
+      },
+      "description": "Stores each signed-in user's active key profile pointer, selected Gemini model, and seasonal preference."
+    },
+    "/users/{userId}/apiKeyProfiles/{profileId}": {
+      "schema": {
+        "$ref": "#/entities/ApiKeyProfile"
+      },
+      "description": "Private subcollection of named Google AI Studio API key profiles owned by {userId}."
+    },
+    "/users/{userId}/sisterStates/{sisterId}": {
+      "schema": {
+        "$ref": "#/entities/SisterProgressState"
+      },
+      "description": "Synced trust/affinity meter, manual canon arc stage, and canon/seasonal scene preset per sister for {userId}."
+    },
+    "/users/{userId}/bookmarks/{bookmarkId}": {
+      "schema": {
+        "$ref": "#/entities/QuoteBookmark"
+      },
+      "description": "Private collection of favorite sister quotes bookmarked by {userId}."
+    },
+    "/users/{userId}/conversations/{sisterId}/messages/{messageId}": {
+      "schema": {
+        "$ref": "#/entities/SisterMessage"
+      },
+      "description": "Private subcollection storing persisted dialogue turns per Nakano sister for {userId}."
+    }
+  }
+}

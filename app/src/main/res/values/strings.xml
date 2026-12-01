@@ -1,0 +1,98 @@
+<resources>
+    <string name="app_name">Nakano Chat</string>
+    <string name="studio_title">Nakano Sisters</string>
+    <string name="studio_subtitle">The Quintessential Quintuplets</string>
+    <string name="studio_history_cd">Saved moments and bookmarks</string>
+    <string name="studio_profile_cd">Character profile</string>
+    <string name="studio_api_key_cd">Account and API keys</string>
+    <string name="studio_welcome_label">WELCOME</string>
+    <string name="studio_refresh_welcome_cd">New welcome message</string>
+    <string name="studio_bookmark_cd">Bookmark quote</string>
+    <string name="studio_unbookmark_cd">Remove bookmark</string>
+    <string name="studio_welcome_loading">Saying hello…</string>
+    <string name="studio_needs_key_body">Add a named Google AI Studio API key profile to greet %1$s under your own account\'s rate limit.</string>
+    <string name="studio_add_key_button">Add API Key Profile</string>
+    <string name="studio_input_placeholder">Say something to %1$s…</string>
+    <string name="studio_input_locked_placeholder">Select or add an API key to talk with %1$s…</string>
+    <string name="studio_send_cd">Send to %1$s</string>
+    <string name="studio_status_thinking">Thinking…</string>
+    <string name="studio_you_prefix">You</string>
+    <string name="studio_retry">Try again</string>
+    <string name="studio_dismiss">Dismiss</string>
+
+    <string name="scene_label">Scene</string>
+    <string name="affinity_label">Trust %1$d%%</string>
+    <string name="arc_section_title">Canon Arc &amp; Trust</string>
+    <string name="arc_reset_button">Reset to Canon Start</string>
+
+    <string name="auth_title">Nakano Sisters</string>
+    <string name="auth_subtitle">The Quintessential Quintuplets</string>
+    <string name="auth_description">Sign in with your Google account to securely save and switch multiple Google AI Studio API key profiles, model preferences, and your conversations with all five sisters.</string>
+    <string name="auth_google_button">Continue with Google</string>
+    <string name="auth_privacy_note">Your saved API keys, bookmarks, and sister dialogues stay private to your signed-in Google account.</string>
+
+    <string name="key_sheet_title">Account &amp; API Keys</string>
+    <string name="key_sheet_subtitle">Save multiple Google AI Studio keys from different accounts and switch anytime to use that account\'s own rate limit.</string>
+    <string name="key_signed_in_label">Signed in as</string>
+    <string name="key_sign_out_button">Sign out</string>
+    <string name="key_profiles_section_title">Saved API Key Profiles</string>
+    <string name="key_profiles_empty">No saved key profiles yet. Add your first Google AI Studio key below.</string>
+    <string name="key_active_badge">Active</string>
+    <string name="key_use_action">Use</string>
+    <string name="key_edit_cd">Edit key profile</string>
+    <string name="key_delete_cd">Delete key profile</string>
+    <string name="key_add_section_title">Add Key Profile</string>
+    <string name="key_edit_section_title">Edit Key Profile</string>
+    <string name="key_profile_name_label">Profile Name</string>
+    <string name="key_profile_name_placeholder">e.g. Main Account or Backup Key</string>
+    <string name="key_input_label">Google AI Studio API Key</string>
+    <string name="key_input_placeholder">AIza…</string>
+    <string name="key_toggle_visibility_cd">Toggle API key visibility</string>
+    <string name="key_model_label">Synced Gemini Model</string>
+    <string name="key_save_button">Save Profile</string>
+    <string name="key_update_button">Update Profile</string>
+    <string name="key_cancel_edit_button">Cancel</string>
+    <string name="key_helper_note">Create keys at aistudio.google.com/apikey. Saved privately to your cloud account.</string>
+
+    <string name="history_sheet_title">Moments &amp; Bookmarks</string>
+    <string name="history_tab_dialogue">Dialogue</string>
+    <string name="history_tab_bookmarks">Bookmarks</string>
+    <string name="history_empty">No saved moments with %1$s yet.</string>
+    <string name="bookmarks_empty">No bookmarked quotes yet. Tap the bookmark icon on any welcome or reply to save it.</string>
+    <string name="history_clear_button">Clear History</string>
+
+    <string name="dialog_clear_title">Clear history with %1$s?</string>
+    <string name="dialog_clear_body">This removes your synced conversation history with %1$s from your account. Your bookmarked quotes stay saved.</string>
+    <string name="dialog_clear_confirm">Clear</string>
+    <string name="dialog_cancel">Cancel</string>
+
+    <string name="profile_motif_label">Signature Look</string>
+    <string name="profile_food_label">Favorite Food</string>
+    <string name="profile_study_label">Best Subject</string>
+
+    <string name="season_button_cd">Choose seasonal edition</string>
+    <string name="season_auto_prefix">Auto</string>
+    <string name="season_sheet_title">Seasonal Editions</string>
+    <string name="season_sheet_subtitle">Automatically follows the calendar month, or pick any season to switch the backdrop, canon scenes, and starter topics.</string>
+    <string name="season_pref_auto">Auto (By Date)</string>
+    <string name="season_pref_auto_desc">Currently detected: %1$s</string>
+    <string name="season_spring">Spring</string>
+    <string name="season_spring_desc">Drifting sakura petals &amp; Spring Shrine scene</string>
+    <string name="season_summer">Summer</string>
+    <string name="season_summer_desc">Warm fireflies &amp; Festival Night scene</string>
+    <string name="season_autumn">Autumn</string>
+    <string name="season_autumn_desc">Falling maple leaves &amp; Autumn Park scene</string>
+    <string name="season_christmas">Christmas</string>
+    <string name="season_christmas_desc">Snowflakes, fairy lights &amp; Christmas Eve scene</string>
+
+    <string name="auth_demo_button">Try Live Demo</string>
+    <string name="auth_demo_hint">Instant preview with live Gemini replies—no sign-in or API key needed.</string>
+    <string name="studio_demo_badge">Live Demo</string>
+    <string name="studio_demo_badge_cd">Live Demo session info</string>
+    <string name="demo_sheet_title">Live Demo Mode</string>
+    <string name="demo_sheet_subtitle">Try all five Nakano sisters, canon scenes, and seasonal editions live before signing in.</string>
+    <string name="demo_sheet_card_title">Temporary Guest Session</string>
+    <string name="demo_sheet_card_body">Your dialogue history, trust progress, and quote bookmarks stay active for this demo session only. Sign in with Google anytime to save to the cloud and use your own Google AI Studio API keys.</string>
+    <string name="demo_sign_in_button">Sign in with Google</string>
+    <string name="demo_exit_button">Back to Welcome Screen</string>
+</resources>
