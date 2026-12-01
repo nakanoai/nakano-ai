@@ -93,23 +93,21 @@ fun AuthScreen(
     Box(
       modifier = Modifier
         .fillMaxSize()
-        .padding(innerPadding)
-        .padding(horizontal = 22.dp)
-        .verticalScroll(rememberScrollState()),
-      contentAlignment = Alignment.Center,
+        .padding(innerPadding),
+      contentAlignment = Alignment.BottomCenter,
     ) {
       Surface(
         color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
         border = BorderStroke(
           1.dp,
           MaterialTheme.colorScheme.outline.copy(alpha = if (isDark) 0.4f else 0.55f),
         ),
-        tonalElevation = 1.dp,
+        tonalElevation = 6.dp,
         modifier = Modifier
-          .widthIn(max = 520.dp)
+          .widthIn(max = 640.dp)
           .fillMaxWidth()
-          .padding(vertical = 24.dp),
+          .verticalScroll(rememberScrollState()),
       ) {
         Column(
           modifier = Modifier
