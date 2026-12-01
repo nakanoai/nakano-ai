@@ -31,8 +31,10 @@ import com.example.ui.screens.StudioScreen
 import com.example.ui.theme.NakanoChatTheme
 import com.example.ui.viewmodel.StageViewModel
 import com.google.firebase.Firebase
+import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.flow.flowOf
 
 class MainActivity : ComponentActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
@@ -51,8 +53,15 @@ class MainActivity : ComponentActivity() {
 
 @Composable
 private fun NakanoStudioRoot() {
-  val auth = remember { Firebase.auth }
-  val currentUser by auth.authStateFlow().collectAsStateWithLifecycle(initialValue = auth.currentUser)
+  val rootContext = LocalContext.current
+  val isFirebaseConfigured = remember(rootContext) {
+    FirebaseApp.getApps(rootContext).isNotEmpty()
+  }
+  val auth = remember(isFirebaseConfigured) {
+    if (isFirebaseConfigured) Firebase.auth else null
+  }
+  val currentUser by (auth?.authStateFlow() ?: remember { flowOf(null) })
+    .collectAsStateWithLifecycle(initialValue = auth?.currentUser)
   val user = currentUser
   var isDemoActive by remember { mutableStateOf(false) }
 
