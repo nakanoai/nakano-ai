@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Nakano Chat — Desktop Web Studio</title>
+  <meta name="description" content="Chat with all five Nakano sisters on desktop with Google Sign-In cloud sync, Gemini streaming, canonical dossiers, and direct Android APK download." />
+  <link rel="icon" type="image/jpeg" href="assets/img_pfp_miku_1796144261120.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="season-canvas" aria-hidden="true"></canvas>
+  <div id="sister-aura" aria-hidden="true"></div>
+
+  <div id="drawer-backdrop" class="drawer-backdrop hidden" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- Left Penthouse Rail / Drawer -->
+    <aside id="penthouse-rail" class="penthouse-rail" aria-label="Nakano Sisters Selector">
+      <div class="rail-hero">
+        <img src="assets/img_nakano_hero_1796143410792.jpg" alt="Nakano Penthouse" class="rail-hero-img" />
+        <div class="rail-hero-overlay">
+          <div class="rail-hero-badge">DESKTOP STUDIO</div>
+          <h1 class="rail-hero-title">The Nakano Penthouse</h1>
+          <p class="rail-hero-sub">Select a sister or switch with Alt + 1–5</p>
+        </div>
+      </div>
+
+      <div id="sister-rail-list" class="sister-rail-list"></div>
+
+      <div class="rail-divider"></div>
+
+      <div class="rail-actions">
+        <button id="rail-history-btn" class="rail-action-btn" type="button">
+          <span class="action-dot">🕒</span>
+          <span>Chat History &amp; Bookmarks</span>
+        </button>
+        <button id="rail-season-btn" class="rail-action-btn" type="button">
+          <span class="action-dot" id="rail-season-icon">🌸</span>
+          <span id="rail-season-label">Seasonal Edition • Spring</span>
+        </button>
+        <button id="rail-account-btn" class="rail-action-btn" type="button">
+          <span class="action-dot">🔑</span>
+          <span id="rail-account-label">Account, Tiers &amp; Keys</span>
+        </button>
+        <button id="rail-apk-btn" class="rail-action-btn rail-action-apk" type="button">
+          <span class="action-dot">📱</span>
+          <span>Get Android APK</span>
+        </button>
+      </div>
+
+      <div class="rail-footer">
+        <button id="theme-toggle-btn" class="theme-toggle-btn" type="button" title="Toggle Dark/Light Theme">
+          <span id="theme-toggle-icon">🌙</span>
+          <span id="theme-toggle-text">Midnight Mode</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Center Conversation Stage -->
+    <main class="stage-column">
+      <header class="studio-header">
+        <div class="header-left">
+          <button id="mobile-drawer-btn" class="pill-btn mobile-only" type="button" aria-label="Open sister drawer">
+            <span>☰</span>
+            <img id="header-sister-avatar" src="assets/img_pfp_miku_1796144261120.jpg" alt="" class="mini-avatar" />
+            <span id="header-sister-name">03 • Miku</span>
+          </button>
+          <div class="desktop-brand desktop-only">
+            <span class="brand-kicker" id="header-season-kicker">PENTHOUSE STUDIO</span>
+            <span class="brand-sub" id="header-sync-status">Browser Local Mode</span>
+          </div>
+        </div>
+
+        <div class="header-right">
+          <button id="header-apk-btn" class="pill-btn pill-apk" type="button" title="Download Android APK">
+            <span>📱</span>
+            <span id="header-apk-label">Android APK</span>
+          </button>
+          <button id="header-season-btn" class="pill-btn" type="button" title="Seasonal Edition">
+            <span id="header-season-icon">🌸</span>
+            <span id="header-season-label">Spring</span>
+          </button>
+          <button id="header-account-btn" class="pill-btn pill-account" type="button">
+            <span id="header-account-dot" class="status-dot"></span>
+            <span id="header-account-label">Sign In / Keys</span>
+          </button>
+          <button id="mobile-inspector-btn" class="pill-btn inspector-toggle-btn" type="button" title="Open Dossier &amp; History">
+            <span>📖</span>
+            <span>Dossier &amp; Chats</span>
+          </button>
+        </div>
+      </header>
+
+      <section id="stage-viewport" class="stage-viewport">
+        <!-- Floating Micro-Lore Notification Pill -->
+        <div id="lore-pill" class="lore-pill hidden" role="status" aria-live="polite">
+          <img id="lore-pill-avatar" src="assets/img_pfp_miku_1796144261120.jpg" alt="" class="lore-pill-avatar" />
+          <div class="lore-pill-copy">
+            <div id="lore-pill-header" class="lore-pill-header">03 • MIKU LORE</div>
+            <div id="lore-pill-text" class="lore-pill-text"></div>
+          </div>
+          <button id="lore-pill-dossier-btn" class="lore-pill-cta" type="button">Dossier ›</button>
+          <button id="lore-pill-close-btn" class="lore-pill-close" type="button" aria-label="Dismiss lore notification">✕</button>
+        </div>
+
+        <div id="stage-stream" class="stage-stream">
+          <!-- Editorial Sister Spotlight -->
+          <div class="spotlight-card" id="spotlight-card">
+            <div class="spotlight-kanji" id="spotlight-kanji">三玖</div>
+            <div class="spotlight-main">
+              <div class="spotlight-avatar-wrap">
+                <img id="spotlight-avatar" src="assets/img_pfp_miku_1796144261120.jpg" alt="Miku Nakano" class="spotlight-avatar" />
+              </div>
+              <div class="spotlight-info">
+                <div class="spotlight-title-row">
+                  <h2 id="spotlight-name" class="spotlight-name">Miku Nakano</h2>
+                  <span id="spotlight-trust-pill" class="trust-pill">35%</span>
+                </div>
+                <div id="spotlight-archetype" class="spotlight-archetype">Guarded History Nerd • Third • First Impression</div>
+                <div id="spotlight-lore-tags" class="spotlight-lore-tags"></div>
+              </div>
+              <div class="spotlight-nav">
+                <button id="prev-sister-btn" class="icon-circle-btn" type="button" title="Previous sister (←)">‹</button>
+                <button id="next-sister-btn" class="icon-circle-btn" type="button" title="Next sister (→)">›</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Canon Scenes Strip -->
+          <div id="scene-strip" class="scene-strip" role="tablist" aria-label="Canon scenes"></div>
+
+          <!-- Editorial Welcome Block -->
+          <div class="welcome-block" id="welcome-block">
+            <div class="welcome-stripe"></div>
+            <div class="welcome-content">
+              <div class="welcome-top">
+                <span id="welcome-label" class="welcome-label">PENTHOUSE STUDY • MIKU</span>
+                <div class="welcome-tools">
+                  <button id="welcome-bookmark-btn" class="mini-icon-btn" type="button" title="Bookmark welcome quote">☆</button>
+                  <button id="welcome-refresh-btn" class="mini-icon-btn" type="button" title="Regenerate greeting">↻</button>
+                </div>
+              </div>
+              <div id="welcome-body" class="welcome-body"></div>
+            </div>
+          </div>
+
+          <div id="thread-divider" class="thread-divider hidden"></div>
+
+          <!-- Active Chat Bubbles -->
+          <div id="chat-messages" class="chat-messages"></div>
+        </div>
+      </section>
+
+      <!-- Bottom Topic Chips & Pill Composer -->
+      <footer class="composer-dock">
+        <div id="topic-strip" class="topic-strip"></div>
+        <div class="composer-pill">
+          <textarea
+            id="chat-input"
+            rows="1"
+            placeholder="Say something to Miku… (Enter to send, Shift+Enter for new line)"
+            aria-label="Message input"
+          ></textarea>
+          <button id="send-btn" class="send-btn" type="button" title="Send message">↑</button>
+        </div>
+      </footer>
+    </main>
+
+    <!-- Right Inspector Panel (Canon Dossier + Individual Chat History + Bookmarks) -->
+    <aside id="inspector-panel" class="inspector-panel" aria-label="Sister Dossier and Chat History">
+      <div class="inspector-header">
+        <div class="inspector-tabs" role="tablist">
+          <button class="inspector-tab active" data-tab="dossier" type="button">Dossier</button>
+          <button class="inspector-tab" data-tab="history" type="button" id="inspector-tab-history">Chats (0)</button>
+          <button class="inspector-tab" data-tab="bookmarks" type="button" id="inspector-tab-bookmarks">Bookmarks (0)</button>
+        </div>
+        <button id="close-inspector-btn" class="mini-icon-btn close-inspector-btn" type="button" aria-label="Close panel">✕</button>
+      </div>
+      <div id="inspector-body" class="inspector-body"></div>
+    </aside>
+  </div>
+
+  <!-- Account, Tiers, Keys & Firebase Sync Modal -->
+  <div id="account-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="account-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="account-modal-title">Account, Tiers &amp; API Keys</h3>
+          <p class="modal-sub">Sync conversations with Android via Google Sign-In, or chat locally with your Gemini API key.</p>
+        </div>
+        <button class="modal-close-btn" data-close-modal="account-modal" type="button">✕</button>
+      </div>
+      <div id="account-modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Seasonal Edition Modal -->
+  <div id="season-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="season-modal-title">
+    <div class="modal-card modal-card-narrow">
+      <div class="modal-header">
+        <div>
+          <h3 id="season-modal-title">Seasonal Editions</h3>
+          <p class="modal-sub">Automatically follows the calendar month, or pick any season for backdrops, scenes, and topics.</p>
+        </div>
+        <button class="modal-close-btn" data-close-modal="season-modal" type="button">✕</button>
+      </div>
+      <div id="season-modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Android APK Download Modal -->
+  <div id="apk-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="apk-modal-title">
+    <div class="modal-card modal-card-narrow">
+      <div class="modal-header">
+        <div>
+          <h3 id="apk-modal-title">Nakano Chat for Android</h3>
+          <p class="modal-sub">Universal APK for Android 13 – 16 with Live Demo, Material You, and cloud sync.</p>
+        </div>
+        <button class="modal-close-btn" data-close-modal="apk-modal" type="button">✕</button>
+      </div>
+      <div id="apk-modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="toast-bar" class="toast-bar hidden" role="status" aria-live="polite"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
