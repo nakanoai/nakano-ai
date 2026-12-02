@@ -25,6 +25,7 @@ import com.google.firebase.firestore.snapshots
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
@@ -217,6 +218,15 @@ class NakanoCloudRepository(
           throw error
         }
     )
+  }
+
+  fun observeAllMessages(userId: String): Flow<Map<SisterId, List<SisterMessage>>> {
+    val perSisterFlows = SisterId.entries.map { sisterId ->
+      observeMessages(userId, sisterId).map { sisterId to it }
+    }
+    return combine(perSisterFlows) { pairs ->
+      pairs.toMap()
+    }
   }
 
   suspend fun getPriorMessages(userId: String, sisterId: SisterId): Result<List<SisterMessage>> {

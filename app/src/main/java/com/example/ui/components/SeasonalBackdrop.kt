@@ -1,5 +1,6 @@
 package com.example.ui.components
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -14,6 +15,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.unit.dp
 import com.example.model.SeasonEdition
@@ -25,6 +28,7 @@ import com.example.ui.theme.ChristmasGoldDark
 import com.example.ui.theme.ChristmasGoldLight
 import com.example.ui.theme.ChristmasSnowDark
 import com.example.ui.theme.ChristmasSnowLight
+import com.example.ui.theme.MikuAccent
 import com.example.ui.theme.SpringPetalDark
 import com.example.ui.theme.SpringPetalLight
 import com.example.ui.theme.SummerFireflyDark
@@ -47,8 +51,15 @@ private data class SeasonalParticleSeed(
 fun SeasonalBackdrop(
   season: SeasonEdition,
   isDark: Boolean,
+  sisterAccent: Color = MikuAccent,
   modifier: Modifier = Modifier,
 ) {
+  val animatedAura by animateColorAsState(
+    targetValue = sisterAccent,
+    animationSpec = tween(durationMillis = 450),
+    label = "sister_ambient_aura",
+  )
+
   val particles = remember {
     List(22) { index ->
       val ratio = (index + 1) / 23f
@@ -79,6 +90,40 @@ fun SeasonalBackdrop(
     val w = size.width
     val h = size.height
     if (w <= 0f || h <= 0f) return@Canvas
+
+    // Ambient top-right sister aura glow for sleek depth
+    drawCircle(
+      brush = Brush.radialGradient(
+        colors = listOf(
+          animatedAura.copy(alpha = if (isDark) 0.18f else 0.10f),
+          Color.Transparent,
+        ),
+        center = Offset(w * 0.82f, h * 0.14f),
+        radius = maxOf(w, h) * 0.62f,
+      ),
+      center = Offset(w * 0.82f, h * 0.14f),
+      radius = maxOf(w, h) * 0.62f,
+    )
+
+    // Subtle secondary lower-left seasonal glow
+    val seasonGlow = when (season) {
+      SeasonEdition.SPRING -> if (isDark) SpringPetalDark else SpringPetalLight
+      SeasonEdition.SUMMER -> if (isDark) SummerFireflyDark else SummerFireflyLight
+      SeasonEdition.AUTUMN -> if (isDark) AutumnLeafAmberDark else AutumnLeafAmberLight
+      SeasonEdition.CHRISTMAS -> if (isDark) ChristmasSnowDark else ChristmasSnowLight
+    }
+    drawCircle(
+      brush = Brush.radialGradient(
+        colors = listOf(
+          seasonGlow.copy(alpha = if (isDark) 0.10f else 0.08f),
+          Color.Transparent,
+        ),
+        center = Offset(w * 0.15f, h * 0.78f),
+        radius = maxOf(w, h) * 0.50f,
+      ),
+      center = Offset(w * 0.15f, h * 0.78f),
+      radius = maxOf(w, h) * 0.50f,
+    )
 
     val baseAlpha = if (isDark) 0.34f else 0.28f
 

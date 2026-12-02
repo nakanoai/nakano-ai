@@ -71,12 +71,12 @@ enum class SeasonPreference(val label: String) {
 }
 
 object GeminiModels {
-  const val DEFAULT_MODEL = "gemini-2.5-flash"
+  const val DEFAULT_MODEL = "gemini-2.0-flash-lite"
 
   val available: List<Pair<String, String>> = listOf(
-    "gemini-2.5-flash" to "Gemini 2.5 Flash (Balanced)",
-    "gemini-2.0-flash" to "Gemini 2.0 Flash (Fast)",
-    "gemini-2.0-flash-lite" to "Gemini 2.0 Flash-Lite (Highest Rate)",
+    "gemini-2.0-flash-lite" to "Gemini 2.0 Flash-Lite (Free Tier)",
+    "gemini-2.5-flash" to "Gemini 2.5 Flash (Supporter Tier)",
+    "gemini-2.5-pro" to "Gemini 2.5 Pro (VIP Legendary Tier)",
   )
 
   fun normalizeOrDefault(modelId: String?): String {

@@ -234,37 +234,39 @@ class StageViewModel(
       )
   }
 
-  val historyForSelected: StateFlow<List<SisterMessage>> = if (isDemoMode) {
-    combine(_selectedSisterId, _demoMessages) { sisterId, allMessages ->
-      allMessages[sisterId].orEmpty()
-    }.stateIn(
-      scope = viewModelScope,
-      started = SharingStarted.WhileSubscribed(5_000L),
-      initialValue = emptyList(),
-    )
+  val allHistories: StateFlow<Map<SisterId, List<SisterMessage>>> = if (isDemoMode) {
+    _demoMessages.asStateFlow()
   } else {
     val repo = requireNotNull(cloudRepository)
     val uid = requireNotNull(currentUserId)
-    _selectedSisterId
-      .flatMapLatest { sisterId ->
-        repo.observeMessages(uid, sisterId)
-          .catch { error ->
-            val firestoreError = generateSequence(error) { it.cause }
-              .filterIsInstance<FirebaseFirestoreException>()
-              .firstOrNull()
-            if (firestoreError == null && error is CancellationException) throw error
-            val rootError = firestoreError ?: error
-            Log.w(TAG, "Error observing messages for $sisterId", rootError)
-            _mutationError.value = rootError.localizedMessage ?: "Failed to sync conversation history."
-            emit(emptyList())
-          }
+    repo.observeAllMessages(uid)
+      .catch { error ->
+        val firestoreError = generateSequence(error) { it.cause }
+          .filterIsInstance<FirebaseFirestoreException>()
+          .firstOrNull()
+        if (firestoreError == null && error is CancellationException) throw error
+        val rootError = firestoreError ?: error
+        Log.w(TAG, "Error observing individual sister conversations", rootError)
+        _mutationError.value = rootError.localizedMessage ?: "Failed to sync conversation history."
+        emit(emptyMap())
       }
       .stateIn(
         scope = viewModelScope,
         started = SharingStarted.WhileSubscribed(5_000L),
-        initialValue = emptyList(),
+        initialValue = emptyMap(),
       )
   }
+
+  val historyForSelected: StateFlow<List<SisterMessage>> = combine(
+    _selectedSisterId,
+    allHistories,
+  ) { sisterId, map ->
+    map[sisterId].orEmpty()
+  }.stateIn(
+    scope = viewModelScope,
+    started = SharingStarted.WhileSubscribed(5_000L),
+    initialValue = emptyList(),
+  )
 
   private val _welcomeState = MutableStateFlow<WelcomeStreamState>(WelcomeStreamState.LoadingConfig)
   val welcomeState: StateFlow<WelcomeStreamState> = _welcomeState.asStateFlow()
@@ -805,13 +807,17 @@ class StageViewModel(
     }
   }
 
-  fun clearHistory() {
-    val sisterId = _selectedSisterId.value
-    replyJob?.cancel()
+  fun clearHistory(sisterId: SisterId = _selectedSisterId.value) {
+    val isClearingActive = sisterId == _selectedSisterId.value
+    if (isClearingActive) {
+      replyJob?.cancel()
+    }
     if (isDemoMode) {
       _demoMessages.update { it - sisterId }
-      _pendingPrompt.value = null
-      _streamState.value = ResponseStreamState.Idle
+      if (isClearingActive) {
+        _pendingPrompt.value = null
+        _streamState.value = ResponseStreamState.Idle
+      }
       return
     }
 
@@ -821,8 +827,10 @@ class StageViewModel(
       val result = repo.clearConversation(uid, sisterId)
       result.fold(
         onSuccess = {
-          _pendingPrompt.value = null
-          _streamState.value = ResponseStreamState.Idle
+          if (isClearingActive) {
+            _pendingPrompt.value = null
+            _streamState.value = ResponseStreamState.Idle
+          }
         },
         onFailure = { error ->
           _mutationError.value = error.localizedMessage ?: "Failed to clear synced conversation."

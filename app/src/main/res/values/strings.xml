@@ -54,21 +54,37 @@
     <string name="key_cancel_edit_button">Cancel</string>
     <string name="key_helper_note">Create keys at aistudio.google.com/apikey. Saved privately to your cloud account.</string>
 
-    <string name="history_sheet_title">Moments &amp; Bookmarks</string>
-    <string name="history_tab_dialogue">Dialogue</string>
+    <string name="history_sheet_title">Chat History</string>
+    <string name="history_tab_dialogue">Chats</string>
     <string name="history_tab_bookmarks">Bookmarks</string>
-    <string name="history_empty">No saved moments with %1$s yet.</string>
+    <string name="history_empty">No messages with %1$s yet.</string>
+    <string name="history_chat_preview_empty">No messages yet. Tap to inspect or start chatting.</string>
+    <string name="history_chat_count">%1$d msgs</string>
+    <string name="history_chat_active_badge">Current</string>
+    <string name="history_back_cd">Back to all chats</string>
+    <string name="history_open_chat_cta">Open Chat</string>
+    <string name="history_start_chat_cta">Chat with %1$s</string>
     <string name="bookmarks_empty">No bookmarked quotes yet. Tap the bookmark icon on any welcome or reply to save it.</string>
-    <string name="history_clear_button">Clear History</string>
+    <string name="history_clear_button">Clear</string>
 
-    <string name="dialog_clear_title">Clear history with %1$s?</string>
+    <string name="dialog_clear_title">Clear chat with %1$s?</string>
     <string name="dialog_clear_body">This removes your synced conversation history with %1$s from your account. Your bookmarked quotes stay saved.</string>
     <string name="dialog_clear_confirm">Clear</string>
     <string name="dialog_cancel">Cancel</string>
 
     <string name="profile_motif_label">Signature Look</string>
-    <string name="profile_food_label">Favorite Food</string>
+    <string name="profile_food_label">Favorite Food &amp; Drink</string>
+    <string name="profile_dislike_label">Dislikes</string>
     <string name="profile_study_label">Best Subject</string>
+    <string name="profile_weakness_label">Struggles With</string>
+    <string name="profile_hobbies_label">Hobbies &amp; Quirks</string>
+    <string name="profile_career_label">Future Path</string>
+    <string name="profile_animal_label">Spirit Motif</string>
+    <string name="profile_voice_label">Voice &amp; Mannerisms</string>
+    <string name="profile_dossier_badge">QUINTUPLET #%1$s • %2$s</string>
+    <string name="profile_vitals_label">%1$s • %2$s • %3$s</string>
+    <string name="studio_dossier_pill">Dossier</string>
+    <string name="studio_recent_thread">Recent Exchange</string>
 
     <string name="season_button_cd">Choose seasonal edition</string>
     <string name="season_auto_prefix">Auto</string>
@@ -95,4 +111,15 @@
     <string name="demo_sheet_card_body">Your dialogue history, trust progress, and quote bookmarks stay active for this demo session only. Sign in with Google anytime to save to the cloud and use your own Google AI Studio API keys.</string>
     <string name="demo_sign_in_button">Sign in with Google</string>
     <string name="demo_exit_button">Back to Welcome Screen</string>
+
+    <string name="sister_drawer_title">The Nakano Penthouse</string>
+    <string name="sister_drawer_subtitle">Switch sisters or jump to seasonal and account settings.</string>
+    <string name="sister_drawer_open_cd">Open sister drawer</string>
+    <string name="sister_drawer_active_badge">Active</string>
+    <string name="sister_drawer_season_action">Seasonal Edition • %1$s</string>
+    <string name="sister_drawer_account_action">Account, Tiers &amp; API Keys</string>
+    <string name="sister_drawer_demo_action">Live Demo &amp; Sign In</string>
+    <string name="lore_pill_header">%1$s • %2$s Lore</string>
+    <string name="lore_pill_dossier_cta">Dossier</string>
+    <string name="studio_swipe_hint">Swipe left/right or open drawer to switch sisters</string>
 </resources>

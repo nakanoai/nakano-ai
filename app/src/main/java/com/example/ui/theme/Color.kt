@@ -2,58 +2,58 @@ package com.example.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-// Clean Gallery Light Palette
-val CleanBackgroundLight = Color(0xFFFAFAFC)
+// Silk Pearl Gallery Light Palette
+val CleanBackgroundLight = Color(0xFFF8F7FC)
 val CleanSurfaceLight = Color(0xFFFFFFFF)
-val CleanSurfaceLowLight = Color(0xFFF4F4F8)
-val CleanSurfaceContainerLight = Color(0xFFEEEEF3)
-val CleanSurfaceHighLight = Color(0xFFE7E7EE)
-val CleanOnSurfaceLight = Color(0xFF1A1922)
-val CleanOnSurfaceVariantLight = Color(0xFF636170)
-val CleanOutlineLight = Color(0xFFDAD9E3)
+val CleanSurfaceLowLight = Color(0xFFF2F1F7)
+val CleanSurfaceContainerLight = Color(0xFFECEAEF)
+val CleanSurfaceHighLight = Color(0xFFE4E2EB)
+val CleanOnSurfaceLight = Color(0xFF161520)
+val CleanOnSurfaceVariantLight = Color(0xFF5F5D6E)
+val CleanOutlineLight = Color(0xFFD7D5E2)
 
-// Clean Gallery Dark Palette
-val CleanBackgroundDark = Color(0xFF121116)
-val CleanSurfaceDark = Color(0xFF19181F)
-val CleanSurfaceLowDark = Color(0xFF1E1D25)
-val CleanSurfaceContainerDark = Color(0xFF25242E)
-val CleanSurfaceHighDark = Color(0xFF2E2C38)
-val CleanOnSurfaceDark = Color(0xFFF3F2F7)
-val CleanOnSurfaceVariantDark = Color(0xFFA4A2B3)
-val CleanOutlineDark = Color(0xFF393746)
+// Midnight Obsidian Penthouse Dark Palette
+val CleanBackgroundDark = Color(0xFF0C0B12)
+val CleanSurfaceDark = Color(0xFF14131D)
+val CleanSurfaceLowDark = Color(0xFF1A1926)
+val CleanSurfaceContainerDark = Color(0xFF212030)
+val CleanSurfaceHighDark = Color(0xFF2B293D)
+val CleanOnSurfaceDark = Color(0xFFF4F3FA)
+val CleanOnSurfaceVariantDark = Color(0xFFA6A4B8)
+val CleanOutlineDark = Color(0xFF343246)
 
 val SakuraPrimaryLight = Color(0xFFD63E6C)
 val SakuraPrimaryDark = Color(0xFFFFB1C5)
 
 // Quintessential Quintuplets Signature Colors
-val IchikaAccent = Color(0xFFE45A76)
+val IchikaAccent = Color(0xFFEA5978)
 val IchikaContainerLight = Color(0xFFFFECEF)
 val IchikaOnContainerLight = Color(0xFF4A0E1B)
-val IchikaContainerDark = Color(0xFF441923)
+val IchikaContainerDark = Color(0xFF3E1822)
 val IchikaOnContainerDark = Color(0xFFFFD9DF)
 
-val NinoAccent = Color(0xFF8C46E5)
+val NinoAccent = Color(0xFF9353F0)
 val NinoContainerLight = Color(0xFFF3ECFF)
 val NinoOnContainerLight = Color(0xFF2E0758)
-val NinoContainerDark = Color(0xFF351D57)
+val NinoContainerDark = Color(0xFF301B52)
 val NinoOnContainerDark = Color(0xFFEBD9FF)
 
-val MikuAccent = Color(0xFF2D6CE6)
+val MikuAccent = Color(0xFF3478F6)
 val MikuContainerLight = Color(0xFFEAF2FF)
 val MikuOnContainerLight = Color(0xFF07255D)
-val MikuContainerDark = Color(0xFF19305C)
+val MikuContainerDark = Color(0xFF172D57)
 val MikuOnContainerDark = Color(0xFFD9E7FF)
 
-val YotsubaAccent = Color(0xFF199B53)
+val YotsubaAccent = Color(0xFF1CA35A)
 val YotsubaContainerLight = Color(0xFFE6F8EE)
 val YotsubaOnContainerLight = Color(0xFF04391A)
-val YotsubaContainerDark = Color(0xFF143D25)
+val YotsubaContainerDark = Color(0xFF133822)
 val YotsubaOnContainerDark = Color(0xFFC4F1D6)
 
-val ItsukiAccent = Color(0xFFD63D3E)
+val ItsukiAccent = Color(0xFFE14445)
 val ItsukiContainerLight = Color(0xFFFFECEB)
 val ItsukiOnContainerLight = Color(0xFF4E0809)
-val ItsukiContainerDark = Color(0xFF4C191A)
+val ItsukiContainerDark = Color(0xFF47181A)
 val ItsukiOnContainerDark = Color(0xFFFFDAD8)
 
 // All-Seasons Canvas Backdrop & Switcher Colors
@@ -76,4 +76,3 @@ val ChristmasSnowLight = Color(0xFF93BCE0)
 val ChristmasSnowDark = Color(0xFFD6EAFF)
 val ChristmasGoldLight = Color(0xFFD99B26)
 val ChristmasGoldDark = Color(0xFFF5CA69)
-

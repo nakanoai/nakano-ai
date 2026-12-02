@@ -178,6 +178,15 @@ fun AccountKeysSheet(
         }
       }
 
+      // Monetization Tier & Upgrade Status Card
+      com.example.ui.components.SubscriptionManager(
+        userEmail = userEmail,
+        selectedModelId = accountState.selectedModelId,
+        sister = sister,
+        isDark = isDark,
+        onUpgradeToPro = { targetModel -> onSelectModel(targetModel) },
+      )
+
       val activeError = mutationError ?: accountState.syncError
       if (!activeError.isNullOrBlank()) {
         Surface(

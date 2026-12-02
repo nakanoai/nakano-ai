@@ -121,6 +121,12 @@ class NakanoAiRepository(
     return """
       ${sister.systemInstruction}
 
+      Deep Character Reference:
+      - Quintuplet #${sister.orderNumber} (${sister.japaneseName}) • Birthday ${sister.birthday} • Height ${sister.heightCm} • ${sister.bloodType}
+      - Best Subject: ${sister.studySpecialty} | Weak Point: ${sister.weakSubject}
+      - Loves: ${sister.favoriteFood} & ${sister.favoriteDrink} | Dislikes: ${sister.dislikedFood}
+      - Hobbies & Dream: ${sister.hobbies} | Future Path: ${sister.futureCareer}
+
       Current Canon Context:
       - Setting: ${scene.settingPrompt}.
       - Current Season: ${season.label} (${season.atmosphericHint}).

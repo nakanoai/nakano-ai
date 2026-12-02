@@ -1,6 +1,8 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,6 +13,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -42,19 +45,25 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.credentials.CredentialManager
 import com.example.R
 import com.example.auth.attemptAutoSignIn
 import com.example.auth.onGoogleSignInClicked
 import com.example.model.NakanoRoster
+import com.example.model.SeasonEdition
 import com.example.ui.components.NakanoAvatar
+import com.example.ui.components.SeasonalBackdrop
 import com.example.ui.theme.MikuAccent
 
 @Composable
@@ -66,6 +75,8 @@ fun AuthScreen(
   val scope = rememberCoroutineScope()
   val credentialManager = remember(context) { CredentialManager.create(context) }
   val isDark = isSystemInDarkTheme()
+  val currentSeason = remember { SeasonEdition.detectCurrent() }
+  val seasonAccent = seasonAccentFor(currentSeason)
 
   var isCheckingAutoSignIn by remember { mutableStateOf(true) }
   var isSigningIn by remember { mutableStateOf(false) }
@@ -90,54 +101,125 @@ fun AuthScreen(
     contentWindowInsets = WindowInsets.safeDrawing,
     containerColor = MaterialTheme.colorScheme.background,
   ) { innerPadding ->
-    Box(
-      modifier = Modifier
-        .fillMaxSize()
-        .padding(innerPadding),
-      contentAlignment = Alignment.BottomCenter,
-    ) {
-      Surface(
-        color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
-        border = BorderStroke(
-          1.dp,
-          MaterialTheme.colorScheme.outline.copy(alpha = if (isDark) 0.4f else 0.55f),
-        ),
-        tonalElevation = 6.dp,
+    Box(modifier = Modifier.fillMaxSize()) {
+      SeasonalBackdrop(
+        season = currentSeason,
+        isDark = isDark,
+        sisterAccent = MikuAccent,
+      )
+
+      Column(
         modifier = Modifier
-          .widthIn(max = 640.dp)
-          .fillMaxWidth()
+          .fillMaxSize()
           .verticalScroll(rememberScrollState()),
+        horizontalAlignment = Alignment.CenterHorizontally,
       ) {
-        Column(
+        // Full-bleed Hero Visual Stage with overlapping portrait cascade
+        Box(
           modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp, vertical = 30.dp),
-          horizontalAlignment = Alignment.CenterHorizontally,
-          verticalArrangement = Arrangement.spacedBy(18.dp),
+            .height(320.dp),
         ) {
-          Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceEvenly,
-            verticalAlignment = Alignment.CenterVertically,
+          Image(
+            painter = painterResource(id = R.drawable.img_nakano_hero_1796143410792),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize(),
+          )
+          Box(
+            modifier = Modifier
+              .fillMaxSize()
+              .background(
+                Brush.verticalGradient(
+                  colors = listOf(
+                    Color.Black.copy(alpha = 0.25f),
+                    MaterialTheme.colorScheme.background.copy(alpha = 0.45f),
+                    MaterialTheme.colorScheme.background,
+                  ),
+                ),
+              ),
+          )
+
+          // Top seasonal pill inside safe area
+          Surface(
+            color = MaterialTheme.colorScheme.surface.copy(alpha = if (isDark) 0.72f else 0.88f),
+            shape = CircleShape,
+            border = BorderStroke(1.dp, seasonAccent.copy(alpha = 0.45f)),
+            modifier = Modifier
+              .align(Alignment.TopCenter)
+              .padding(top = innerPadding.calculateTopPadding() + 14.dp),
           ) {
-            NakanoRoster.all.forEach { sister ->
-              NakanoAvatar(
-                sister = sister,
-                size = 50.dp,
-                isSelected = sister.id == NakanoRoster.all[2].id,
+            Row(
+              modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+              Icon(
+                imageVector = seasonIconFor(currentSeason),
+                contentDescription = null,
+                tint = seasonAccent,
+                modifier = Modifier.size(14.dp),
+              )
+              Text(
+                text = "${currentSeason.label.uppercase()} EDITION • QUINTUPLETS 01–05",
+                style = MaterialTheme.typography.labelSmall,
+                color = seasonAccent,
               )
             }
           }
 
+          // Staggered Portrait Cascade overlapping the hero bottom edge
+          Row(
+            modifier = Modifier
+              .align(Alignment.BottomCenter)
+              .widthIn(max = 460.dp)
+              .fillMaxWidth()
+              .padding(horizontal = 24.dp)
+              .offset(y = 12.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+          ) {
+            NakanoRoster.all.forEachIndexed { idx, sister ->
+              val yOffset = when (idx) {
+                0, 4 -> 10.dp
+                1, 3 -> 4.dp
+                else -> (-4).dp
+              }
+              val portraitSize = when (idx) {
+                2 -> 68.dp
+                1, 3 -> 56.dp
+                else -> 48.dp
+              }
+              NakanoAvatar(
+                sister = sister,
+                size = portraitSize,
+                isSelected = true,
+                showHalo = idx == 2,
+                shape = CircleShape,
+                modifier = Modifier.offset(y = yOffset),
+              )
+            }
+          }
+        }
+
+        // Borderless Editorial Lower Section
+        Column(
+          modifier = Modifier
+            .widthIn(max = 520.dp)
+            .fillMaxWidth()
+            .padding(horizontal = 24.dp)
+            .padding(top = 28.dp, bottom = innerPadding.calculateBottomPadding() + 24.dp),
+          horizontalAlignment = Alignment.CenterHorizontally,
+          verticalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
           Column(
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
           ) {
             Text(
               text = stringResource(R.string.auth_title),
-              style = MaterialTheme.typography.headlineMedium,
-              color = MaterialTheme.colorScheme.onSurface,
+              style = MaterialTheme.typography.displaySmall.copy(fontSize = 34.sp),
+              color = MaterialTheme.colorScheme.onBackground,
               textAlign = TextAlign.Center,
             )
             Text(
@@ -151,7 +233,7 @@ fun AuthScreen(
 
           Text(
             text = stringResource(R.string.auth_description),
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 22.sp),
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
           )
@@ -159,13 +241,13 @@ fun AuthScreen(
           if (!errorMessage.isNullOrBlank()) {
             Surface(
               color = MaterialTheme.colorScheme.errorContainer,
-              shape = RoundedCornerShape(14.dp),
+              shape = RoundedCornerShape(16.dp),
               modifier = Modifier
                 .fillMaxWidth()
                 .testTag("auth_error_banner"),
             ) {
               Row(
-                modifier = Modifier.padding(12.dp),
+                modifier = Modifier.padding(14.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
               ) {
@@ -183,95 +265,93 @@ fun AuthScreen(
             }
           }
 
-          Button(
-            onClick = {
-              errorMessage = null
-              isSigningIn = true
-              onGoogleSignInClicked(
-                context = context,
-                credentialManager = credentialManager,
-                onAuthSuccess = {
-                  isSigningIn = false
-                  onAuthSuccess()
-                },
-                onAuthError = { msg ->
-                  isSigningIn = false
-                  errorMessage = msg
-                },
-                scope = scope,
-                onAuthCancelled = {
-                  isSigningIn = false
-                },
-              )
-            },
-            enabled = !isSigningIn && !isCheckingAutoSignIn,
-            shape = CircleShape,
-            colors = ButtonDefaults.buttonColors(
-              containerColor = MikuAccent,
-              contentColor = Color.White,
-            ),
-            modifier = Modifier
-              .fillMaxWidth()
-              .height(52.dp)
-              .testTag("google_sign_in_button"),
+          Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
           ) {
-            if (isSigningIn || isCheckingAutoSignIn) {
-              CircularProgressIndicator(
-                modifier = Modifier.size(22.dp),
-                color = Color.White,
-                strokeWidth = 2.dp,
-              )
-            } else {
+            Button(
+              onClick = {
+                errorMessage = null
+                isSigningIn = true
+                onGoogleSignInClicked(
+                  context = context,
+                  credentialManager = credentialManager,
+                  onAuthSuccess = {
+                    isSigningIn = false
+                    onAuthSuccess()
+                  },
+                  onAuthError = { msg ->
+                    isSigningIn = false
+                    errorMessage = msg
+                  },
+                  scope = scope,
+                  onAuthCancelled = {
+                    isSigningIn = false
+                  },
+                )
+              },
+              enabled = !isSigningIn && !isCheckingAutoSignIn,
+              shape = RoundedCornerShape(18.dp),
+              colors = ButtonDefaults.buttonColors(
+                containerColor = MikuAccent,
+                contentColor = Color.White,
+              ),
+              modifier = Modifier
+                .fillMaxWidth()
+                .height(54.dp)
+                .testTag("google_sign_in_button"),
+            ) {
+              if (isSigningIn || isCheckingAutoSignIn) {
+                CircularProgressIndicator(
+                  modifier = Modifier.size(22.dp),
+                  color = Color.White,
+                  strokeWidth = 2.dp,
+                )
+              } else {
+                Icon(
+                  imageVector = Icons.Rounded.AccountCircle,
+                  contentDescription = null,
+                  modifier = Modifier.size(20.dp),
+                )
+                Spacer(modifier = Modifier.width(10.dp))
+                Text(
+                  text = stringResource(R.string.auth_google_button),
+                  style = MaterialTheme.typography.labelLarge,
+                  fontWeight = FontWeight.SemiBold,
+                )
+              }
+            }
+
+            OutlinedButton(
+              onClick = onEnterDemo,
+              enabled = !isSigningIn,
+              shape = RoundedCornerShape(18.dp),
+              border = BorderStroke(1.2.dp, MikuAccent.copy(alpha = 0.45f)),
+              modifier = Modifier
+                .fillMaxWidth()
+                .height(52.dp)
+                .testTag("try_live_demo_button"),
+            ) {
               Icon(
-                imageVector = Icons.Rounded.AccountCircle,
+                imageVector = Icons.Rounded.AutoAwesome,
                 contentDescription = null,
-                modifier = Modifier.size(20.dp),
+                tint = MikuAccent,
+                modifier = Modifier.size(18.dp),
               )
-              Spacer(modifier = Modifier.width(10.dp))
+              Spacer(modifier = Modifier.width(8.dp))
               Text(
-                text = stringResource(R.string.auth_google_button),
+                text = stringResource(R.string.auth_demo_button),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
+                color = MikuAccent,
               )
             }
           }
 
-          OutlinedButton(
-            onClick = onEnterDemo,
-            enabled = !isSigningIn,
-            shape = CircleShape,
-            border = BorderStroke(1.2.dp, MikuAccent.copy(alpha = 0.45f)),
-            modifier = Modifier
-              .fillMaxWidth()
-              .height(50.dp)
-              .testTag("try_live_demo_button"),
-          ) {
-            Icon(
-              imageVector = Icons.Rounded.AutoAwesome,
-              contentDescription = null,
-              tint = MikuAccent,
-              modifier = Modifier.size(18.dp),
-            )
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-              text = stringResource(R.string.auth_demo_button),
-              style = MaterialTheme.typography.labelLarge,
-              fontWeight = FontWeight.SemiBold,
-              color = MikuAccent,
-            )
-          }
-
           Text(
-            text = stringResource(R.string.auth_demo_hint),
+            text = "${stringResource(R.string.auth_demo_hint)} ${stringResource(R.string.auth_privacy_note)}",
             style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-          )
-
-          Text(
-            text = stringResource(R.string.auth_privacy_note),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
             textAlign = TextAlign.Center,
           )
         }
