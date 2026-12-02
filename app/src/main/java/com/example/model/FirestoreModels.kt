@@ -70,6 +70,64 @@ enum class SeasonPreference(val label: String) {
   }
 }
 
+enum class SubscriptionTier(
+  val level: Int,
+  val displayName: String,
+  val badgeLabel: String,
+  val playProductId: String?,
+  val fallbackPriceLabel: String,
+  val includedModelId: String,
+) {
+  FREE(
+    level = 0,
+    displayName = "Free Tier",
+    badgeLabel = "Free",
+    playProductId = null,
+    fallbackPriceLabel = "$0 / forever",
+    includedModelId = GeminiModels.DEFAULT_MODEL,
+  ),
+  PRO(
+    level = 1,
+    displayName = "Supporter Pro",
+    badgeLabel = "Pro",
+    playProductId = "nakano_supporter_pro",
+    fallbackPriceLabel = "$4.99 / mo",
+    includedModelId = "gemini-2.5-flash",
+  ),
+  VIP(
+    level = 2,
+    displayName = "VIP Legendary",
+    badgeLabel = "VIP",
+    playProductId = "nakano_vip_legendary",
+    fallbackPriceLabel = "$9.99 / mo",
+    includedModelId = "gemini-2.5-pro",
+  );
+
+  fun unlocksModel(modelId: String): Boolean {
+    val required = GeminiModels.requiredTierFor(modelId)
+    return level >= required.level
+  }
+
+  companion object {
+    const val OWNER_VIP_EMAIL = "pedroraccoon213@gmail.com"
+    const val MAX_TRIAL_TURNS = 3
+
+    fun fromRaw(raw: String?): SubscriptionTier {
+      return entries.firstOrNull { it.name.equals(raw?.trim(), ignoreCase = true) } ?: FREE
+    }
+
+    fun resolveEntitled(
+      userEmail: String?,
+      playOwnedTier: SubscriptionTier,
+      cloudTier: SubscriptionTier,
+      localTier: SubscriptionTier = FREE,
+    ): SubscriptionTier {
+      if (userEmail?.trim()?.lowercase() == OWNER_VIP_EMAIL) return VIP
+      return listOf(playOwnedTier, cloudTier, localTier).maxBy { it.level }
+    }
+  }
+}
+
 object GeminiModels {
   const val DEFAULT_MODEL = "gemini-2.0-flash-lite"
 
@@ -79,9 +137,32 @@ object GeminiModels {
     "gemini-2.5-pro" to "Gemini 2.5 Pro (VIP Legendary Tier)",
   )
 
+  val playgroundModels: List<Pair<String, String>> = listOf(
+    "gemini-2.5-flash" to "Gemini 2.5 Flash (Supporter Pro)",
+    "gemini-2.5-pro" to "Gemini 2.5 Pro (VIP Legendary)",
+  )
+
+  fun requiredTierFor(modelId: String?): SubscriptionTier {
+    return when (modelId?.trim()) {
+      "gemini-2.5-pro" -> SubscriptionTier.VIP
+      "gemini-2.5-flash" -> SubscriptionTier.PRO
+      else -> SubscriptionTier.FREE
+    }
+  }
+
   fun normalizeOrDefault(modelId: String?): String {
     val trimmed = modelId?.trim().orEmpty()
     return if (available.any { it.first == trimmed }) trimmed else DEFAULT_MODEL
+  }
+
+  fun effectiveForTier(modelId: String?, tier: SubscriptionTier): String {
+    val normalized = normalizeOrDefault(modelId)
+    return if (tier.unlocksModel(normalized)) normalized else tier.includedModelId
+  }
+
+  fun firestoreSafe(modelId: String?): String {
+    val normalized = normalizeOrDefault(modelId)
+    return normalized
   }
 }
 
@@ -317,12 +398,18 @@ data class UserAccountSettings(
   val activeKeyProfileId: String? = null,
   val selectedModelId: String = GeminiModels.DEFAULT_MODEL,
   val seasonPreference: String? = null,
+  val subscriptionTier: String? = null,
+  val trialTurnsUsed: Int = 0,
   @ServerTimestamp val createdAt: Timestamp? = null,
   @ServerTimestamp val updatedAt: Timestamp? = null,
 ) {
   @get:Exclude
   val resolvedSeasonPreference: SeasonPreference
     get() = SeasonPreference.fromRaw(seasonPreference)
+
+  @get:Exclude
+  val resolvedSubscriptionTier: SubscriptionTier
+    get() = SubscriptionTier.fromRaw(subscriptionTier)
 }
 
 @Keep

@@ -29,8 +29,10 @@ import {
 import {
   NAKANO_SISTERS,
   DEFAULT_GEMINI_MODEL,
+  MAX_TRIAL_TURNS,
   defaultProgressFor,
   normalizeModelId,
+  normalizeTierId,
 } from "./canon.js";
 
 export const FIREBASE_PROJECT_ID = "gen-lang-client-0190873115";
@@ -110,10 +112,13 @@ export async function signInWithGoogleBrowser() {
       return null;
     }
     if (err?.code === "auth/unauthorized-domain") {
-      const host = window.location.hostname || "this domain";
-      throw new Error(
-        `Authorize "${host}" in Firebase Console → Authentication → Settings → Authorized domains to sign in on GitHub Pages.`
+      const host = window.location.hostname || "nakanoai.github.io";
+      const custom = new Error(
+        `Domain "${host}" is not authorized in Firebase Console → Authentication → Settings → Authorized domains.`
       );
+      custom.code = "auth/unauthorized-domain";
+      custom.domain = host;
+      throw custom;
     }
     throw err;
   }
@@ -124,11 +129,8 @@ export async function signOutBrowser() {
   await signOut(auth);
 }
 
-// Note: firestore.rules currently validates ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.0-flash-lite']
 function firestoreSafeModelId(modelId) {
-  const clean = normalizeModelId(modelId);
-  if (clean === "gemini-2.5-pro") return "gemini-2.5-flash";
-  return clean;
+  return normalizeModelId(modelId);
 }
 
 export function subscribeUserCloudData(uid, callbacks) {
@@ -221,35 +223,88 @@ export function subscribeUserCloudData(uid, callbacks) {
   };
 }
 
-async function upsertUserSettings(uid, { activeKeyProfileId, updateActiveKey = false, modelId, seasonPreference, updateSeasonPreference = false }) {
+async function upsertUserSettings(
+  uid,
+  {
+    activeKeyProfileId,
+    updateActiveKey = false,
+    modelId,
+    seasonPreference,
+    updateSeasonPreference = false,
+    subscriptionTier,
+    trialTurnsUsed,
+  }
+) {
   const { db } = ensureFirebase();
   const settingsRef = doc(db, "users", uid);
   const snap = await getDoc(settingsRef);
   const safeModel = firestoreSafeModelId(modelId || DEFAULT_GEMINI_MODEL);
+  const clampedTrial =
+    typeof trialTurnsUsed === "number"
+      ? Math.max(0, Math.min(MAX_TRIAL_TURNS, Math.round(trialTurnsUsed)))
+      : null;
+  const safeTier = subscriptionTier ? normalizeTierId(subscriptionTier) : null;
 
-  if (!snap.exists()) {
-    const payload = {
-      userId: uid,
-      selectedModelId: safeModel,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
-    };
-    if (activeKeyProfileId) payload.activeKeyProfileId = activeKeyProfileId;
-    if (seasonPreference) payload.seasonPreference = seasonPreference;
-    await setDoc(settingsRef, payload);
-  } else {
-    const updates = {
-      selectedModelId: safeModel,
-      updatedAt: serverTimestamp(),
-    };
-    if (updateActiveKey) {
-      updates.activeKeyProfileId = activeKeyProfileId ? activeKeyProfileId : deleteField();
+  async function writeDoc(includeBillingFields, targetModel) {
+    if (!snap.exists()) {
+      const payload = {
+        userId: uid,
+        selectedModelId: targetModel,
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      };
+      if (activeKeyProfileId) payload.activeKeyProfileId = activeKeyProfileId;
+      if (seasonPreference) payload.seasonPreference = seasonPreference;
+      if (includeBillingFields) {
+        if (safeTier) payload.subscriptionTier = safeTier;
+        if (clampedTrial !== null) payload.trialTurnsUsed = clampedTrial;
+      }
+      await setDoc(settingsRef, payload);
+    } else {
+      const updates = {
+        selectedModelId: targetModel,
+        updatedAt: serverTimestamp(),
+      };
+      if (updateActiveKey) {
+        updates.activeKeyProfileId = activeKeyProfileId ? activeKeyProfileId : deleteField();
+      }
+      if (updateSeasonPreference && seasonPreference) {
+        updates.seasonPreference = seasonPreference;
+      }
+      if (includeBillingFields) {
+        if (safeTier) updates.subscriptionTier = safeTier;
+        if (clampedTrial !== null) updates.trialTurnsUsed = clampedTrial;
+      }
+      await updateDoc(settingsRef, updates);
     }
-    if (updateSeasonPreference && seasonPreference) {
-      updates.seasonPreference = seasonPreference;
-    }
-    await updateDoc(settingsRef, updates);
   }
+
+  try {
+    await writeDoc(true, safeModel);
+  } catch (err) {
+    if (err?.code === "permission-denied") {
+      const legacyModel = safeModel === "gemini-2.5-pro" ? "gemini-2.5-flash" : safeModel;
+      await writeDoc(false, legacyModel);
+    } else {
+      throw err;
+    }
+  }
+}
+
+export async function refreshCloudSettings(uid) {
+  const { db } = ensureFirebase();
+  const snap = await getDoc(doc(db, "users", uid));
+  return snap.exists() ? snap.data() : null;
+}
+
+export async function saveCloudEntitlement(uid, { subscriptionTier, trialTurnsUsed, modelId }) {
+  await upsertUserSettings(uid, {
+    activeKeyProfileId: null,
+    updateActiveKey: false,
+    modelId,
+    subscriptionTier,
+    trialTurnsUsed,
+  });
 }
 
 export async function saveCloudKeyProfile(uid, { existingProfileId, label, apiKey, modelId, makeActive = true }) {

@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Key
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -66,6 +67,7 @@ import com.example.R
 import com.example.model.ApiKeyProfile
 import com.example.model.GeminiModels
 import com.example.model.NakanoSister
+import com.example.model.SubscriptionTier
 import com.example.ui.viewmodel.AccountCloudState
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -83,6 +85,8 @@ fun AccountKeysSheet(
   onSwitchProfile: (profileId: String) -> Unit,
   onDeleteProfile: (profileId: String) -> Unit,
   onSelectModel: (modelId: String) -> Unit,
+  onOpenPayPage: (SubscriptionTier) -> Unit,
+  onOpenTryModels: (String?) -> Unit,
   onDismissError: () -> Unit,
   onSignOut: () -> Unit,
 ) {
@@ -181,10 +185,18 @@ fun AccountKeysSheet(
       // Monetization Tier & Upgrade Status Card
       com.example.ui.components.SubscriptionManager(
         userEmail = userEmail,
-        selectedModelId = accountState.selectedModelId,
+        entitledTier = accountState.entitledTier,
+        trialTurnsRemaining = accountState.trialTurnsRemaining,
         sister = sister,
         isDark = isDark,
-        onUpgradeToPro = { targetModel -> onSelectModel(targetModel) },
+        onOpenPayPage = { targetTier ->
+          onDismiss()
+          onOpenPayPage(targetTier)
+        },
+        onOpenTryModels = {
+          onDismiss()
+          onOpenTryModels(null)
+        },
       )
 
       val activeError = mutationError ?: accountState.syncError
@@ -406,7 +418,7 @@ fun AccountKeysSheet(
 
       HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = 0.3f))
 
-      // Synced Gemini model selector
+      // Synced Gemini model selector (enforces entitlement gates)
       Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
           text = stringResource(R.string.key_model_label),
@@ -415,11 +427,29 @@ fun AccountKeysSheet(
         )
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
           items(GeminiModels.available) { (id, label) ->
-            val selected = accountState.selectedModelId == id
+            val unlocked = accountState.entitledTier.unlocksModel(id)
+            val selected = unlocked && accountState.selectedModelId == id
             FilterChip(
               selected = selected,
               enabled = !mutationBusy,
-              onClick = { onSelectModel(id) },
+              onClick = {
+                if (unlocked) {
+                  onSelectModel(id)
+                } else {
+                  val requiredTier = GeminiModels.requiredTierFor(id)
+                  onDismiss()
+                  onOpenPayPage(requiredTier)
+                }
+              },
+              leadingIcon = if (!unlocked) {
+                {
+                  Icon(
+                    imageVector = Icons.Rounded.Lock,
+                    contentDescription = "Locked",
+                    modifier = Modifier.size(15.dp),
+                  )
+                }
+              } else null,
               label = { Text(label) },
               colors = FilterChipDefaults.filterChipColors(
                 selectedContainerColor = sister.accentColor.copy(alpha = 0.16f),
@@ -430,6 +460,13 @@ fun AccountKeysSheet(
                 .testTag("model_chip_$id"),
             )
           }
+        }
+        if (accountState.entitledTier != SubscriptionTier.VIP) {
+          Text(
+            text = stringResource(R.string.pay_locked_note),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+          )
         }
       }
 

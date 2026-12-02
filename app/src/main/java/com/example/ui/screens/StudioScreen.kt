@@ -56,6 +56,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
+import com.example.billing.BillingUiState
 import com.example.model.CanonScene
 import com.example.model.NakanoRoster
 import com.example.model.NakanoSister
@@ -63,6 +64,7 @@ import com.example.model.SeasonEdition
 import com.example.model.SisterId
 import com.example.model.SisterMessage
 import com.example.model.SisterProgressState
+import com.example.model.SubscriptionTier
 import com.example.ui.components.EditorialSisterSpotlight
 import com.example.ui.components.EditorialWelcomeBlock
 import com.example.ui.components.FloatingLorePill
@@ -78,6 +80,7 @@ import com.example.ui.components.UserChatBubble
 import com.example.ui.viewmodel.ResponseStreamState
 import com.example.ui.viewmodel.StageViewModel
 import com.example.ui.viewmodel.WelcomeStreamState
+import android.app.Activity
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -92,6 +95,10 @@ fun StudioScreen(
   viewModel: StageViewModel,
   userEmail: String?,
   userDisplayName: String?,
+  billingState: BillingUiState = BillingUiState(),
+  onLaunchPlayBilling: (Activity, SubscriptionTier) -> Unit = { _, _ -> },
+  onRestorePlayPurchases: () -> Unit = {},
+  onDismissBillingMessages: () -> Unit = {},
   onSignOut: () -> Unit,
 ) {
   val selectedId by viewModel.selectedSisterId.collectAsStateWithLifecycle()
@@ -106,6 +113,7 @@ fun StudioScreen(
   val streamState by viewModel.streamState.collectAsStateWithLifecycle()
   val pendingPrompt by viewModel.pendingPrompt.collectAsStateWithLifecycle()
   val inputText by viewModel.inputText.collectAsStateWithLifecycle()
+  val tryModelState by viewModel.tryModelState.collectAsStateWithLifecycle()
 
   val sister = NakanoRoster.findById(selectedId)
   val isDark = isSystemInDarkTheme()
@@ -119,6 +127,9 @@ fun StudioScreen(
   var showHistorySheet by remember { mutableStateOf(false) }
   var showApiKeySheet by remember { mutableStateOf(false) }
   var showSeasonSheet by remember { mutableStateOf(false) }
+  var payHighlightedTier by remember { mutableStateOf<SubscriptionTier?>(null) }
+  var showPaySheet by remember { mutableStateOf(false) }
+  var showTryModelSheet by remember { mutableStateOf(false) }
   var clearTargetSisterId by remember { mutableStateOf<SisterId?>(null) }
 
   // Rotating per-sister lore notification state (triggers only when sister changes)
@@ -209,6 +220,7 @@ fun StudioScreen(
         seasonAccent = seasonAccentFor(accountState.resolvedSeason),
         isDemoMode = isDemoMode,
         isDark = isDark,
+        trialTurnsRemaining = accountState.trialTurnsRemaining,
         onSelectSister = { chosenId ->
           viewModel.selectSister(chosenId)
           drawerScope.launch { drawerState.close() }
@@ -216,6 +228,20 @@ fun StudioScreen(
         onOpenHistory = {
           drawerScope.launch { drawerState.close() }
           showHistorySheet = true
+        },
+        onOpenTryModels = {
+          drawerScope.launch { drawerState.close() }
+          viewModel.selectPlaygroundSister(sister.id)
+          showTryModelSheet = true
+        },
+        onOpenPayPage = {
+          drawerScope.launch { drawerState.close() }
+          payHighlightedTier = if (accountState.entitledTier == SubscriptionTier.PRO) {
+            SubscriptionTier.VIP
+          } else {
+            SubscriptionTier.PRO
+          }
+          showPaySheet = true
         },
         onOpenSeason = {
           drawerScope.launch { drawerState.close() }
@@ -425,11 +451,66 @@ fun StudioScreen(
         },
         onSwitchProfile = viewModel::switchActiveProfile,
         onDeleteProfile = viewModel::deleteKeyProfile,
-        onSelectModel = viewModel::selectModel,
+        onSelectModel = { chosenModel ->
+          val allowed = viewModel.selectModel(chosenModel)
+          if (!allowed) {
+            showApiKeySheet = false
+            payHighlightedTier = com.example.model.GeminiModels.requiredTierFor(chosenModel)
+            showPaySheet = true
+          }
+        },
+        onOpenPayPage = { targetTier ->
+          payHighlightedTier = targetTier
+          showPaySheet = true
+        },
+        onOpenTryModels = { modelId ->
+          viewModel.selectPlaygroundSister(sister.id)
+          if (!modelId.isNullOrBlank()) viewModel.selectPlaygroundModel(modelId)
+          showTryModelSheet = true
+        },
         onDismissError = viewModel::dismissMutationError,
         onSignOut = onSignOut,
       )
     }
+  }
+
+  if (showPaySheet) {
+    PayUpgradeSheet(
+      sister = sister,
+      isDark = isDark,
+      entitledTier = accountState.entitledTier,
+      highlightedTier = payHighlightedTier,
+      trialTurnsRemaining = accountState.trialTurnsRemaining,
+      billingState = billingState,
+      onDismiss = { showPaySheet = false },
+      onStartPlayPurchase = onLaunchPlayBilling,
+      onRestorePurchases = onRestorePlayPurchases,
+      onOpenTryModels = { previewModel ->
+        viewModel.selectPlaygroundSister(sister.id)
+        if (!previewModel.isNullOrBlank()) viewModel.selectPlaygroundModel(previewModel)
+        showTryModelSheet = true
+      },
+      onDismissBillingMessage = onDismissBillingMessages,
+    )
+  }
+
+  if (showTryModelSheet) {
+    TryModelSheet(
+      playgroundState = tryModelState,
+      entitledTier = accountState.entitledTier,
+      trialTurnsRemaining = accountState.trialTurnsRemaining,
+      isDark = isDark,
+      onSelectSister = viewModel::selectPlaygroundSister,
+      onSelectModel = viewModel::selectPlaygroundModel,
+      onPromptChanged = viewModel::onPlaygroundPromptChanged,
+      onSendTestPrompt = viewModel::runTryModelPrompt,
+      onClearError = viewModel::clearTryModelError,
+      onOpenPayPage = { targetTier ->
+        payHighlightedTier = targetTier
+        showPaySheet = true
+      },
+      onDismiss = { showTryModelSheet = false },
+    )
   }
 
   if (showProfileSheet) {

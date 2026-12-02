@@ -16,6 +16,7 @@
         "selectedModelId": {
           "type": "string",
           "enum": [
+            "gemini-2.5-pro",
             "gemini-2.5-flash",
             "gemini-2.0-flash",
             "gemini-2.0-flash-lite"
@@ -32,6 +33,19 @@
             "CHRISTMAS"
           ],
           "description": "Optional seasonal edition preference (defaults to AUTO by calendar date)."
+        },
+        "subscriptionTier": {
+          "type": "string",
+          "enum": [
+            "FREE",
+            "PRO",
+            "VIP"
+          ],
+          "description": "Synced subscription tier entitlement."
+        },
+        "trialTurnsUsed": {
+          "type": "integer",
+          "description": "Number of free Try-the-Model trial turns consumed (0 to 3)."
         },
         "createdAt": {
           "type": "string",

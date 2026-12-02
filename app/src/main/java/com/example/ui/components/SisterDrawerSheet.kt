@@ -26,6 +26,8 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.Menu
+import androidx.compose.material.icons.rounded.Science
+import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -62,8 +64,11 @@ fun SisterDrawerSheet(
   seasonAccent: Color,
   isDemoMode: Boolean,
   isDark: Boolean,
+  trialTurnsRemaining: Int = 3,
   onSelectSister: (SisterId) -> Unit,
   onOpenHistory: () -> Unit,
+  onOpenTryModels: () -> Unit,
+  onOpenPayPage: () -> Unit,
   onOpenSeason: () -> Unit,
   onOpenAccount: () -> Unit,
 ) {
@@ -240,6 +245,24 @@ fun SisterDrawerSheet(
           isDark = isDark,
           testTag = "drawer_history_action",
           onClick = onOpenHistory,
+        )
+
+        DrawerActionRow(
+          icon = Icons.Rounded.Science,
+          label = stringResource(R.string.drawer_try_model_action, trialTurnsRemaining),
+          tint = selectedSister.accentColor,
+          isDark = isDark,
+          testTag = "drawer_try_model_action",
+          onClick = onOpenTryModels,
+        )
+
+        DrawerActionRow(
+          icon = Icons.Rounded.WorkspacePremium,
+          label = stringResource(R.string.drawer_pay_action),
+          tint = Color(0xFFD97706),
+          isDark = isDark,
+          testTag = "drawer_pay_action",
+          onClick = onOpenPayPage,
         )
 
         DrawerActionRow(

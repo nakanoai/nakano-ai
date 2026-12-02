@@ -28,7 +28,11 @@ service cloud.firestore {
     }
 
     function isValidModelId(modelId) {
-      return modelId is string && modelId in ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.0-flash-lite'];
+      return modelId is string && modelId in ['gemini-2.5-pro', 'gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-2.0-flash-lite'];
+    }
+
+    function isValidTier(tier) {
+      return tier is string && tier in ['FREE', 'PRO', 'VIP'];
     }
 
     function isValidSeasonPref(pref) {
@@ -56,6 +60,8 @@ service cloud.firestore {
              data.selectedModelId is string && isValidModelId(data.selectedModelId) &&
              (!('activeKeyProfileId' in data) || data.activeKeyProfileId == null || isValidId(data.activeKeyProfileId)) &&
              (!('seasonPreference' in data) || data.seasonPreference == null || isValidSeasonPref(data.seasonPreference)) &&
+             (!('subscriptionTier' in data) || data.subscriptionTier == null || isValidTier(data.subscriptionTier)) &&
+             (!('trialTurnsUsed' in data) || (data.trialTurnsUsed is int && data.trialTurnsUsed >= 0 && data.trialTurnsUsed <= 3)) &&
              data.createdAt is timestamp && data.createdAt <= request.time &&
              data.updatedAt is timestamp && data.updatedAt <= request.time;
     }
@@ -104,7 +110,7 @@ service cloud.firestore {
                        request.auth.uid == userId &&
                        incoming().userId == request.auth.uid &&
                        incoming().keys().hasAll(['userId', 'selectedModelId', 'createdAt', 'updatedAt']) &&
-                       incoming().keys().hasOnly(['userId', 'activeKeyProfileId', 'selectedModelId', 'seasonPreference', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'activeKeyProfileId', 'selectedModelId', 'seasonPreference', 'subscriptionTier', 'trialTurnsUsed', 'createdAt', 'updatedAt']) &&
                        isValidUserSettings(incoming());
 
       allow update: if isSignedIn() &&
@@ -113,7 +119,7 @@ service cloud.firestore {
                        isValidUserSettings(incoming()) &&
                        incoming().userId == existing().userId &&
                        incoming().createdAt == existing().createdAt &&
-                       incoming().diff(existing()).affectedKeys().hasOnly(['activeKeyProfileId', 'selectedModelId', 'seasonPreference', 'updatedAt']);
+                       incoming().diff(existing()).affectedKeys().hasOnly(['activeKeyProfileId', 'selectedModelId', 'seasonPreference', 'subscriptionTier', 'trialTurnsUsed', 'updatedAt']);
 
       allow delete: if isSignedIn() && isValidId(userId) && request.auth.uid == userId;
 

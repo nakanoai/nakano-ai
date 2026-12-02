@@ -12,6 +12,7 @@ import com.example.model.SeasonPreference
 import com.example.model.SisterId
 import com.example.model.SisterMessage
 import com.example.model.SisterProgressState
+import com.example.model.SubscriptionTier
 import com.example.model.UserAccountSettings
 import com.google.firebase.Firebase
 import com.google.firebase.auth.FirebaseAuth
@@ -555,6 +556,33 @@ class NakanoCloudRepository(
     }
   }
 
+  suspend fun updateEntitlementState(
+    userId: String,
+    subscriptionTier: SubscriptionTier? = null,
+    trialTurnsUsed: Int? = null,
+    selectedModelId: String? = null,
+  ): Result<Unit> {
+    val settingsRef = userDocRef(userId)
+    return try {
+      val uid = requireUserId()
+      check(uid == userId) { "Signed-in user changed; refusing cross-user write." }
+      upsertUserSettingsInternal(
+        uid = uid,
+        activeKeyProfileId = null,
+        updateActiveKey = false,
+        modelId = GeminiModels.normalizeOrDefault(selectedModelId),
+        subscriptionTier = subscriptionTier,
+        trialTurnsUsed = trialTurnsUsed,
+      )
+      Result.success(Unit)
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      handleFirestoreError(e, OperationType.WRITE, settingsRef.path)
+      Result.failure(e)
+    }
+  }
+
   private suspend fun upsertUserSettingsInternal(
     uid: String,
     activeKeyProfileId: String?,
@@ -562,36 +590,62 @@ class NakanoCloudRepository(
     modelId: String,
     seasonPreference: String? = null,
     updateSeasonPreference: Boolean = false,
+    subscriptionTier: SubscriptionTier? = null,
+    trialTurnsUsed: Int? = null,
   ) {
     val settingsRef = userDocRef(uid)
     val snapshot = settingsRef.get().await()
-    if (!snapshot.exists()) {
-      val payload = mutableMapOf<String, Any>(
-        "userId" to uid,
-        "selectedModelId" to modelId,
-        "createdAt" to FieldValue.serverTimestamp(),
-        "updatedAt" to FieldValue.serverTimestamp(),
-      )
-      if (!activeKeyProfileId.isNullOrBlank()) {
-        payload["activeKeyProfileId"] = activeKeyProfileId
+    val clampedTrial = trialTurnsUsed?.coerceIn(0, SubscriptionTier.MAX_TRIAL_TURNS)
+
+    suspend fun writePayload(includeBillingFields: Boolean, safeModel: String) {
+      if (!snapshot.exists()) {
+        val payload = mutableMapOf<String, Any>(
+          "userId" to uid,
+          "selectedModelId" to safeModel,
+          "createdAt" to FieldValue.serverTimestamp(),
+          "updatedAt" to FieldValue.serverTimestamp(),
+        )
+        if (!activeKeyProfileId.isNullOrBlank()) {
+          payload["activeKeyProfileId"] = activeKeyProfileId
+        }
+        if (!seasonPreference.isNullOrBlank()) {
+          payload["seasonPreference"] = seasonPreference
+        }
+        if (includeBillingFields) {
+          if (subscriptionTier != null) payload["subscriptionTier"] = subscriptionTier.name
+          if (clampedTrial != null) payload["trialTurnsUsed"] = clampedTrial
+        }
+        settingsRef.set(payload).await()
+      } else {
+        val updates = mutableMapOf<String, Any>(
+          "selectedModelId" to safeModel,
+          "updatedAt" to FieldValue.serverTimestamp(),
+        )
+        if (updateActiveKey) {
+          updates["activeKeyProfileId"] =
+            activeKeyProfileId?.takeIf { it.isNotBlank() } ?: FieldValue.delete()
+        }
+        if (updateSeasonPreference && !seasonPreference.isNullOrBlank()) {
+          updates["seasonPreference"] = seasonPreference
+        }
+        if (includeBillingFields) {
+          if (subscriptionTier != null) updates["subscriptionTier"] = subscriptionTier.name
+          if (clampedTrial != null) updates["trialTurnsUsed"] = clampedTrial
+        }
+        settingsRef.update(updates).await()
       }
-      if (!seasonPreference.isNullOrBlank()) {
-        payload["seasonPreference"] = seasonPreference
+    }
+
+    try {
+      writePayload(includeBillingFields = true, safeModel = modelId)
+    } catch (e: FirebaseFirestoreException) {
+      if (e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+        // Fallback if remote Firestore rules haven't added gemini-2.5-pro or billing fields yet.
+        val legacySafeModel = if (modelId == "gemini-2.5-pro") "gemini-2.5-flash" else modelId
+        writePayload(includeBillingFields = false, safeModel = legacySafeModel)
+      } else {
+        throw e
       }
-      settingsRef.set(payload).await()
-    } else {
-      val updates = mutableMapOf<String, Any>(
-        "selectedModelId" to modelId,
-        "updatedAt" to FieldValue.serverTimestamp(),
-      )
-      if (updateActiveKey) {
-        updates["activeKeyProfileId"] =
-          activeKeyProfileId?.takeIf { it.isNotBlank() } ?: FieldValue.delete()
-      }
-      if (updateSeasonPreference && !seasonPreference.isNullOrBlank()) {
-        updates["seasonPreference"] = seasonPreference
-      }
-      settingsRef.update(updates).await()
     }
   }
 }

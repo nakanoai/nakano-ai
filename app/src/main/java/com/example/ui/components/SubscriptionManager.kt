@@ -4,18 +4,22 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
@@ -27,27 +31,28 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.model.NakanoSister
+import com.example.model.SubscriptionTier
 
 @Composable
 fun SubscriptionManager(
   userEmail: String?,
-  selectedModelId: String,
+  entitledTier: SubscriptionTier,
+  trialTurnsRemaining: Int,
   sister: NakanoSister,
   isDark: Boolean,
-  onUpgradeToPro: (String) -> Unit,
+  onOpenPayPage: (SubscriptionTier) -> Unit,
+  onOpenTryModels: () -> Unit,
 ) {
-  val isOwner = userEmail?.lowercase()?.trim() == "pedroraccoon213@gmail.com"
-  val isFreeTier = !isOwner && selectedModelId == "gemini-2.0-flash-lite"
-  val isSupporterTier = !isOwner && selectedModelId == "gemini-2.5-flash"
-  val currentTierLabel = when {
-    isOwner || selectedModelId == "gemini-2.5-pro" -> "Legendary VIP Pro Tier"
-    selectedModelId == "gemini-2.5-flash" -> "Supporter Pro Tier"
-    else -> "Free Tier (Flash-Lite)"
+  val isOwner = userEmail?.lowercase()?.trim() == SubscriptionTier.OWNER_VIP_EMAIL
+  val currentTierLabel = when (entitledTier) {
+    SubscriptionTier.VIP -> "Legendary VIP Pro Tier"
+    SubscriptionTier.PRO -> "Supporter Pro Tier"
+    SubscriptionTier.FREE -> "Free Tier (Flash-Lite)"
   }
-  val tierAccent = when {
-    isOwner || selectedModelId == "gemini-2.5-pro" -> Color(0xFFF59E0B)
-    selectedModelId == "gemini-2.5-flash" -> sister.accentColor
-    else -> MaterialTheme.colorScheme.onSurfaceVariant
+  val tierAccent = when (entitledTier) {
+    SubscriptionTier.VIP -> Color(0xFFF59E0B)
+    SubscriptionTier.PRO -> sister.accentColor
+    SubscriptionTier.FREE -> MaterialTheme.colorScheme.onSurfaceVariant
   }
 
   Surface(
@@ -74,7 +79,7 @@ fun SubscriptionManager(
           verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
           Text(
-            text = "Cloud Subscription Status",
+            text = "Subscription Tier",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
           )
@@ -82,7 +87,7 @@ fun SubscriptionManager(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(6.dp),
           ) {
-            if (isOwner || selectedModelId == "gemini-2.5-pro") {
+            if (entitledTier == SubscriptionTier.VIP) {
               Icon(
                 imageVector = Icons.Rounded.WorkspacePremium,
                 contentDescription = null,
@@ -98,9 +103,9 @@ fun SubscriptionManager(
             )
           }
         }
-        if (isFreeTier) {
+        if (entitledTier == SubscriptionTier.FREE) {
           Button(
-            onClick = { onUpgradeToPro("gemini-2.5-flash") },
+            onClick = { onOpenPayPage(SubscriptionTier.PRO) },
             colors = ButtonDefaults.buttonColors(
               containerColor = sister.accentColor,
               contentColor = Color.White,
@@ -117,9 +122,9 @@ fun SubscriptionManager(
             )
             Text("Go Pro")
           }
-        } else if (isSupporterTier) {
+        } else if (entitledTier == SubscriptionTier.PRO && !isOwner) {
           Button(
-            onClick = { onUpgradeToPro("gemini-2.5-pro") },
+            onClick = { onOpenPayPage(SubscriptionTier.VIP) },
             colors = ButtonDefaults.buttonColors(
               containerColor = Color(0xFFF59E0B),
               contentColor = Color.Black,
@@ -138,16 +143,56 @@ fun SubscriptionManager(
           }
         }
       }
+
       Text(
         text = when {
-          isOwner -> "Owner Account: Full unrestricted access to all Gemini models and VIP features."
-          isFreeTier -> "You are currently on the free tier (Gemini 2.0 Flash-Lite). Tap Go Pro to unlock Gemini 2.5 Flash."
-          isSupporterTier -> "Supporter Pro active (Gemini 2.5 Flash). Upgrade to VIP to unlock Gemini 2.5 Pro."
-          else -> "Legendary VIP Pro active. Enjoy priority streaming and Gemini 2.5 Pro."
+          isOwner -> "Owner Account: Full unrestricted access to all Gemini models and VIP privileges."
+          entitledTier == SubscriptionTier.FREE -> "Free Tier active (Gemini 2.0 Flash-Lite). Upgrade on the Pay page or test higher models in Try-the-Model."
+          entitledTier == SubscriptionTier.PRO -> "Supporter Pro active (Gemini 2.5 Flash). Upgrade on the Pay page to unlock Gemini 2.5 Pro."
+          else -> "Legendary VIP Pro active. Enjoy full access to Gemini 2.5 Pro & 2.5 Flash."
         },
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
       )
+
+      if (entitledTier != SubscriptionTier.VIP) {
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+          OutlinedButton(
+            onClick = onOpenTryModels,
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier
+              .weight(1f)
+              .minimumInteractiveComponentSize()
+              .testTag("try_models_cta_button"),
+          ) {
+            Icon(
+              imageVector = Icons.Rounded.Science,
+              contentDescription = null,
+              modifier = Modifier.size(15.dp),
+            )
+            Spacer(modifier = Modifier.width(5.dp))
+            Text("Try Models ($trialTurnsRemaining/3)", maxLines = 1)
+          }
+
+          OutlinedButton(
+            onClick = {
+              onOpenPayPage(
+                if (entitledTier == SubscriptionTier.FREE) SubscriptionTier.PRO else SubscriptionTier.VIP
+              )
+            },
+            shape = RoundedCornerShape(12.dp),
+            modifier = Modifier
+              .weight(1f)
+              .minimumInteractiveComponentSize()
+              .testTag("view_plans_cta_button"),
+          ) {
+            Text("View Plans", maxLines = 1)
+          }
+        }
+      }
     }
   }
 }

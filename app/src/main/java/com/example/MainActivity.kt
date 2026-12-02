@@ -24,8 +24,11 @@ import com.example.ai.NakanoAiRepository
 import com.example.ai.configureAppCheck
 import com.example.auth.authStateFlow
 import com.example.auth.signOutUser
+import com.example.billing.EntitlementPreferences
+import com.example.billing.NakanoBillingManager
 import com.example.data.cloud.NakanoCloudRepository
 import com.example.model.NakanoRoster
+import com.example.model.SubscriptionTier
 import com.example.ui.screens.AuthScreen
 import com.example.ui.screens.StudioScreen
 import com.example.ui.theme.NakanoChatTheme
@@ -34,26 +37,62 @@ import com.google.firebase.Firebase
 import com.google.firebase.FirebaseApp
 import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.flowOf
 
 class MainActivity : ComponentActivity() {
+  private lateinit var billingManager: NakanoBillingManager
+  private val playOwnedTier = MutableStateFlow(SubscriptionTier.FREE)
+
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
 
     // Configure Firebase App Check with launch intent before rendering UI or creating ViewModels.
     configureAppCheck(this, intent)
 
+    billingManager = NakanoBillingManager(
+      context = applicationContext,
+      onTierUnlocked = { unlockedTier ->
+        playOwnedTier.value = unlockedTier
+      },
+    )
+    billingManager.connectAndRefresh()
+
     enableEdgeToEdge()
 
     setContent {
-      NakanoStudioRoot()
+      NakanoStudioRoot(
+        billingManager = billingManager,
+        playOwnedTierFlow = playOwnedTier,
+      )
     }
+  }
+
+  override fun onResume() {
+    super.onResume()
+    if (::billingManager.isInitialized) {
+      billingManager.queryOwnedPurchases()
+    }
+  }
+
+  override fun onDestroy() {
+    if (::billingManager.isInitialized) {
+      billingManager.endConnection()
+    }
+    super.onDestroy()
   }
 }
 
 @Composable
-private fun NakanoStudioRoot() {
+private fun NakanoStudioRoot(
+  billingManager: NakanoBillingManager,
+  playOwnedTierFlow: StateFlow<SubscriptionTier>,
+) {
   val rootContext = LocalContext.current
+  val entitlementPrefs = remember(rootContext) { EntitlementPreferences(rootContext) }
+  val billingState by billingManager.state.collectAsStateWithLifecycle()
+
   val isFirebaseConfigured = remember(rootContext) {
     FirebaseApp.getApps(rootContext).isNotEmpty()
   }
@@ -92,10 +131,19 @@ private fun NakanoStudioRoot() {
                 cloudRepository = NakanoCloudRepository(db = db),
                 aiRepository = NakanoAiRepository(),
                 currentUserId = uid,
+                currentUserEmail = user.email,
+                entitlementPrefs = entitlementPrefs,
+                playOwnedTierFlow = playOwnedTierFlow,
               )
             }
           },
         )
+
+        LaunchedEffect(billingState.ownedTier) {
+          if (billingState.ownedTier != SubscriptionTier.FREE) {
+            stageViewModel.onPlayTierUnlocked(billingState.ownedTier)
+          }
+        }
 
         val selectedId by stageViewModel.selectedSisterId.collectAsStateWithLifecycle()
         val activeSister = NakanoRoster.findById(selectedId)
@@ -105,6 +153,16 @@ private fun NakanoStudioRoot() {
             viewModel = stageViewModel,
             userEmail = user.email,
             userDisplayName = user.displayName,
+            billingState = billingState,
+            onLaunchPlayBilling = { activity, tier ->
+              billingManager.launchUpgradeFlow(activity, tier)
+            },
+            onRestorePlayPurchases = {
+              billingManager.queryOwnedPurchases()
+            },
+            onDismissBillingMessages = {
+              billingManager.clearMessages()
+            },
             onSignOut = {
               signOutUser(credentialManager = credentialManager, scope = scope)
             },
@@ -127,6 +185,9 @@ private fun NakanoStudioRoot() {
                 cloudRepository = null,
                 aiRepository = NakanoAiRepository(),
                 currentUserId = null,
+                currentUserEmail = null,
+                entitlementPrefs = entitlementPrefs,
+                playOwnedTierFlow = playOwnedTierFlow,
               )
             }
           },
@@ -140,6 +201,16 @@ private fun NakanoStudioRoot() {
             viewModel = demoViewModel,
             userEmail = null,
             userDisplayName = null,
+            billingState = billingState,
+            onLaunchPlayBilling = { activity, tier ->
+              billingManager.launchUpgradeFlow(activity, tier)
+            },
+            onRestorePlayPurchases = {
+              billingManager.queryOwnedPurchases()
+            },
+            onDismissBillingMessages = {
+              billingManager.clearMessages()
+            },
             onSignOut = {
               isDemoActive = false
             },

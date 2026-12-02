@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.ai.NakanoAiRepository
+import com.example.billing.EntitlementPreferences
 import com.example.data.cloud.NakanoCloudRepository
 import com.example.model.ApiKeyProfile
 import com.example.model.CanonArcStage
@@ -18,6 +19,7 @@ import com.example.model.SeasonPreference
 import com.example.model.SisterId
 import com.example.model.SisterMessage
 import com.example.model.SisterProgressState
+import com.example.model.SubscriptionTier
 import com.google.firebase.Timestamp
 import com.google.firebase.firestore.FirebaseFirestoreException
 import java.util.Calendar
@@ -60,12 +62,24 @@ sealed interface ResponseStreamState {
   data class Error(val userPrompt: String, val message: String) : ResponseStreamState
 }
 
+data class TryModelPlaygroundState(
+  val selectedSisterId: SisterId = SisterId.MIKU,
+  val targetModelId: String = "gemini-2.5-flash",
+  val promptInput: String = "",
+  val activePrompt: String = "",
+  val responseText: String = "",
+  val isStreaming: Boolean = false,
+  val errorMessage: String? = null,
+)
+
 data class AccountCloudState(
   val isLoading: Boolean = true,
   val isDemoMode: Boolean = false,
   val profiles: List<ApiKeyProfile> = emptyList(),
   val activeProfile: ApiKeyProfile? = null,
   val selectedModelId: String = GeminiModels.DEFAULT_MODEL,
+  val entitledTier: SubscriptionTier = SubscriptionTier.FREE,
+  val trialTurnsUsed: Int = 0,
   val seasonPreference: SeasonPreference = SeasonPreference.AUTO,
   val resolvedSeason: SeasonEdition = SeasonEdition.detectCurrent(),
   val syncError: String? = null,
@@ -75,6 +89,9 @@ data class AccountCloudState(
 
   val canUseAi: Boolean
     get() = isDemoMode || hasActiveKey
+
+  val trialTurnsRemaining: Int
+    get() = (SubscriptionTier.MAX_TRIAL_TURNS - trialTurnsUsed).coerceIn(0, SubscriptionTier.MAX_TRIAL_TURNS)
 }
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -82,6 +99,9 @@ class StageViewModel(
   private val cloudRepository: NakanoCloudRepository?,
   private val aiRepository: NakanoAiRepository,
   private val currentUserId: String?,
+  private val currentUserEmail: String? = null,
+  private val entitlementPrefs: EntitlementPreferences? = null,
+  playOwnedTierFlow: StateFlow<SubscriptionTier> = MutableStateFlow(SubscriptionTier.FREE),
 ) : ViewModel() {
 
   val isDemoMode: Boolean = cloudRepository == null || currentUserId.isNullOrBlank()
@@ -95,6 +115,17 @@ class StageViewModel(
   private val _mutationError = MutableStateFlow<String?>(null)
   val mutationError: StateFlow<String?> = _mutationError.asStateFlow()
 
+  private val _localTrialTurnsUsed = MutableStateFlow(
+    entitlementPrefs?.getTrialTurnsUsed(currentUserId) ?: 0
+  )
+  private val _localCachedTier = MutableStateFlow(
+    entitlementPrefs?.getCachedPlayTier(currentUserId) ?: SubscriptionTier.FREE
+  )
+  private val _playOwnedTier = playOwnedTierFlow
+
+  private val _tryModelState = MutableStateFlow(TryModelPlaygroundState())
+  val tryModelState: StateFlow<TryModelPlaygroundState> = _tryModelState.asStateFlow()
+
   // Temporary in-memory session stores for Live Demo mode (zero Firestore writes)
   private val _demoSeasonPreference = MutableStateFlow(SeasonPreference.AUTO)
   private val _demoSisterStates = MutableStateFlow(
@@ -104,25 +135,38 @@ class StageViewModel(
   private val _demoMessages = MutableStateFlow<Map<SisterId, List<SisterMessage>>>(emptyMap())
 
   val accountState: StateFlow<AccountCloudState> = if (isDemoMode) {
-    _demoSeasonPreference
-      .map { pref ->
-        AccountCloudState(
-          isLoading = false,
-          isDemoMode = true,
-          seasonPreference = pref,
-          resolvedSeason = pref.resolveEdition(),
-        )
-      }
-      .stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5_000L),
-        initialValue = AccountCloudState(
-          isLoading = false,
-          isDemoMode = true,
-          seasonPreference = SeasonPreference.AUTO,
-          resolvedSeason = SeasonEdition.detectCurrent(),
-        ),
+    combine(
+      _demoSeasonPreference,
+      _playOwnedTier,
+      _localCachedTier,
+      _localTrialTurnsUsed,
+    ) { pref, playTier, cachedTier, usedTurns ->
+      val tier = SubscriptionTier.resolveEntitled(
+        userEmail = currentUserEmail,
+        playOwnedTier = playTier,
+        cloudTier = SubscriptionTier.FREE,
+        localTier = cachedTier,
       )
+      AccountCloudState(
+        isLoading = false,
+        isDemoMode = true,
+        selectedModelId = tier.includedModelId,
+        entitledTier = tier,
+        trialTurnsUsed = usedTurns.coerceIn(0, SubscriptionTier.MAX_TRIAL_TURNS),
+        seasonPreference = pref,
+        resolvedSeason = pref.resolveEdition(),
+      )
+    }.stateIn(
+      scope = viewModelScope,
+      started = SharingStarted.WhileSubscribed(5_000L),
+      initialValue = AccountCloudState(
+        isLoading = false,
+        isDemoMode = true,
+        trialTurnsUsed = _localTrialTurnsUsed.value,
+        seasonPreference = SeasonPreference.AUTO,
+        resolvedSeason = SeasonEdition.detectCurrent(),
+      ),
+    )
   } else {
     val repo = requireNotNull(cloudRepository)
     val uid = requireNotNull(currentUserId)
@@ -151,13 +195,33 @@ class StageViewModel(
         emit(emptyList<ApiKeyProfile>() to (rootError.localizedMessage ?: "Failed to sync saved API keys."))
       }
 
-    combine(settingsFlow, profilesFlow) {
+    combine(
+      settingsFlow,
+      profilesFlow,
+      _playOwnedTier,
+      _localCachedTier,
+      _localTrialTurnsUsed,
+    ) {
         (settings, settingsError),
         (profiles, profilesError),
+        playTier,
+        cachedTier,
+        localTrials,
       ->
       val activeProfile = profiles.firstOrNull { it.id == settings?.activeKeyProfileId }
         ?: profiles.firstOrNull()
-      val modelId = GeminiModels.normalizeOrDefault(settings?.selectedModelId)
+      val entitledTier = SubscriptionTier.resolveEntitled(
+        userEmail = currentUserEmail,
+        playOwnedTier = playTier,
+        cloudTier = settings?.resolvedSubscriptionTier ?: SubscriptionTier.FREE,
+        localTier = cachedTier,
+      )
+      val rawModel = settings?.selectedModelId ?: GeminiModels.DEFAULT_MODEL
+      val effectiveModel = GeminiModels.effectiveForTier(rawModel, entitledTier)
+      val mergedTrials = maxOf(
+        localTrials,
+        settings?.trialTurnsUsed ?: 0,
+      ).coerceIn(0, SubscriptionTier.MAX_TRIAL_TURNS)
       val seasonPref = settings?.resolvedSeasonPreference ?: SeasonPreference.AUTO
       val resolvedSeason = seasonPref.resolveEdition()
       AccountCloudState(
@@ -165,7 +229,9 @@ class StageViewModel(
         isDemoMode = false,
         profiles = profiles,
         activeProfile = activeProfile,
-        selectedModelId = modelId,
+        selectedModelId = effectiveModel,
+        entitledTier = entitledTier,
+        trialTurnsUsed = mergedTrials,
         seasonPreference = seasonPref,
         resolvedSeason = resolvedSeason,
         syncError = settingsError ?: profilesError,
@@ -285,6 +351,7 @@ class StageViewModel(
 
   private var welcomeJob: Job? = null
   private var replyJob: Job? = null
+  private var tryModelJob: Job? = null
 
   init {
     viewModelScope.launch {
@@ -640,11 +707,14 @@ class StageViewModel(
     }
   }
 
-  fun selectModel(modelId: String) {
-    if (isDemoMode) return
+  fun selectModel(modelId: String): Boolean {
     val currentAccount = accountState.value
     val normalized = GeminiModels.normalizeOrDefault(modelId)
-    if (currentAccount.selectedModelId == normalized) return
+    if (!currentAccount.entitledTier.unlocksModel(normalized)) {
+      return false
+    }
+    if (isDemoMode) return true
+    if (currentAccount.selectedModelId == normalized) return true
     val repo = requireNotNull(cloudRepository)
     val uid = requireNotNull(currentUserId)
     viewModelScope.launch {
@@ -659,6 +729,146 @@ class StageViewModel(
       _mutationBusy.value = false
       result.onFailure { error ->
         _mutationError.value = error.localizedMessage ?: "Failed to update Gemini model."
+      }
+    }
+    return true
+  }
+
+  fun onPlayTierUnlocked(tier: SubscriptionTier) {
+    if (tier == SubscriptionTier.FREE) return
+    entitlementPrefs?.setCachedPlayTier(currentUserId, tier)
+    _localCachedTier.update { existing -> if (tier.level > existing.level) tier else existing }
+    val repo = cloudRepository ?: return
+    val uid = currentUserId ?: return
+    viewModelScope.launch {
+      repo.updateEntitlementState(
+        userId = uid,
+        subscriptionTier = tier,
+        selectedModelId = tier.includedModelId,
+      )
+    }
+  }
+
+  fun selectPlaygroundSister(sisterId: SisterId) {
+    _tryModelState.update { it.copy(selectedSisterId = sisterId, errorMessage = null) }
+  }
+
+  fun selectPlaygroundModel(modelId: String) {
+    val safeModel = if (modelId == "gemini-2.5-pro") "gemini-2.5-pro" else "gemini-2.5-flash"
+    _tryModelState.update { it.copy(targetModelId = safeModel, errorMessage = null) }
+  }
+
+  fun onPlaygroundPromptChanged(text: String) {
+    _tryModelState.update { it.copy(promptInput = text) }
+  }
+
+  fun clearTryModelError() {
+    _tryModelState.update { it.copy(errorMessage = null) }
+  }
+
+  fun runTryModelPrompt(overridePrompt: String? = null) {
+    val currentPlay = _tryModelState.value
+    if (currentPlay.isStreaming) return
+    val prompt = (overridePrompt ?: currentPlay.promptInput).trim()
+    if (prompt.isEmpty()) return
+
+    val currentAccount = accountState.value
+    val targetModel = currentPlay.targetModelId
+    val alreadyEntitled = currentAccount.entitledTier.unlocksModel(targetModel)
+    if (!alreadyEntitled && currentAccount.trialTurnsRemaining <= 0) {
+      _tryModelState.update {
+        it.copy(
+          errorMessage = "All 3 free trial turns have been used. Upgrade on the Pay page to continue.",
+        )
+      }
+      return
+    }
+
+    val sister = NakanoRoster.findById(currentPlay.selectedSisterId)
+    val sisterState = sisterStatesMap.value[sister.id]
+      ?: CanonBaselineDefaults.defaultProgressFor(sister.id)
+    val activeKey = currentAccount.activeProfile?.apiKey.orEmpty()
+    val useDemoAi = currentAccount.isDemoMode || activeKey.isBlank()
+
+    tryModelJob?.cancel()
+    tryModelJob = viewModelScope.launch {
+      _tryModelState.update {
+        it.copy(
+          promptInput = if (overridePrompt == null) "" else it.promptInput,
+          activePrompt = prompt,
+          responseText = "",
+          isStreaming = true,
+          errorMessage = null,
+        )
+      }
+
+      val accumulated = StringBuilder()
+      try {
+        withTimeout(AI_TIMEOUT_MS) {
+          aiRepository.streamSisterReply(
+            isDemoMode = useDemoAi,
+            apiKey = activeKey,
+            modelId = targetModel,
+            sister = sister,
+            scene = sisterState.resolvedScene,
+            arcStage = sisterState.resolvedArcStage,
+            affinityScore = sisterState.clampedAffinity,
+            season = currentAccount.resolvedSeason,
+            priorMessages = emptyList(),
+            userPrompt = prompt,
+          ).collect { chunk ->
+            if (chunk.isNotEmpty()) {
+              accumulated.append(chunk)
+              _tryModelState.update { st -> st.copy(responseText = accumulated.toString()) }
+            }
+          }
+        }
+        val finalReply = accumulated.toString().trim()
+        if (finalReply.isEmpty()) {
+          _tryModelState.update {
+            it.copy(
+              isStreaming = false,
+              errorMessage = "${sister.firstName} didn't return a trial response. Try again.",
+            )
+          }
+          return@launch
+        }
+
+        _tryModelState.update {
+          it.copy(
+            isStreaming = false,
+            responseText = finalReply,
+          )
+        }
+
+        if (!alreadyEntitled) {
+          val nextUsed = (currentAccount.trialTurnsUsed + 1).coerceIn(0, SubscriptionTier.MAX_TRIAL_TURNS)
+          entitlementPrefs?.setTrialTurnsUsed(currentUserId, nextUsed)
+          _localTrialTurnsUsed.value = maxOf(_localTrialTurnsUsed.value, nextUsed)
+          if (!isDemoMode && cloudRepository != null && currentUserId != null) {
+            cloudRepository.updateEntitlementState(
+              userId = currentUserId,
+              trialTurnsUsed = nextUsed,
+              selectedModelId = currentAccount.selectedModelId,
+            )
+          }
+        }
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: TimeoutCancellationException) {
+        _tryModelState.update {
+          it.copy(
+            isStreaming = false,
+            errorMessage = "Model preview timed out after 60 seconds. Try again.",
+          )
+        }
+      } catch (e: Exception) {
+        _tryModelState.update {
+          it.copy(
+            isStreaming = false,
+            errorMessage = e.localizedMessage ?: "Couldn't stream preview from $targetModel.",
+          )
+        }
       }
     }
   }

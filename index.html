@@ -38,6 +38,14 @@
           <span class="action-dot">🕒</span>
           <span>Chat History &amp; Bookmarks</span>
         </button>
+        <button id="rail-try-btn" class="rail-action-btn" type="button">
+          <span class="action-dot">🧪</span>
+          <span id="rail-try-label">Try Pro Models (3 free)</span>
+        </button>
+        <button id="rail-pay-btn" class="rail-action-btn" type="button">
+          <span class="action-dot">👑</span>
+          <span id="rail-pay-label">Plans &amp; Upgrade</span>
+        </button>
         <button id="rail-season-btn" class="rail-action-btn" type="button">
           <span class="action-dot" id="rail-season-icon">🌸</span>
           <span id="rail-season-label">Seasonal Edition • Spring</span>
@@ -76,6 +84,14 @@
         </div>
 
         <div class="header-right">
+          <button id="header-try-btn" class="pill-btn" type="button" title="Try Pro &amp; VIP Gemini models free">
+            <span>🧪</span>
+            <span id="header-try-label">Try Pro (3/3)</span>
+          </button>
+          <button id="header-pay-btn" class="pill-btn pill-upgrade" type="button" title="View plans &amp; upgrade">
+            <span>👑</span>
+            <span id="header-pay-label">Go Pro</span>
+          </button>
           <button id="header-apk-btn" class="pill-btn pill-apk" type="button" title="Download Android APK">
             <span>📱</span>
             <span id="header-apk-label">Android APK</span>
@@ -223,6 +239,34 @@
         <button class="modal-close-btn" data-close-modal="apk-modal" type="button">✕</button>
       </div>
       <div id="apk-modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Pay / Upgrade Plans Modal -->
+  <div id="pay-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pay-modal-title">
+    <div class="modal-card modal-card-wide">
+      <div class="modal-header">
+        <div>
+          <h3 id="pay-modal-title">Upgrade Nakano Chat</h3>
+          <p class="modal-sub">Choose your Gemini tier. Unlock via web checkout on desktop or Google Play inside the Android app.</p>
+        </div>
+        <button class="modal-close-btn" data-close-modal="pay-modal" type="button">✕</button>
+      </div>
+      <div id="pay-modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Try-the-Model Playground Modal -->
+  <div id="try-model-modal" class="modal-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="try-modal-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="try-modal-title">Try the Model Playground</h3>
+          <p class="modal-sub">Preview Gemini 2.5 Flash or Gemini 2.5 Pro with up to 3 free trial turns before upgrading.</p>
+        </div>
+        <button class="modal-close-btn" data-close-modal="try-model-modal" type="button">✕</button>
+      </div>
+      <div id="try-model-body" class="modal-body"></div>
     </div>
   </div>
 
